@@ -99,11 +99,19 @@ final class WOOF_EXP_IMP extends WOOF_EXT {
 			die( esc_html__( 'Error! Security issue', 'woocommerce-products-filter' ) );
 		}
 
+		// an outdated settings page does not overwrite settings that were changed since it was drawn
+		if ( isset( $_POST['husky_settings_revision'] ) && class_exists( 'HUSKY_SETTINGS_HISTORY' ) && intval( $_POST['husky_settings_revision'] ) !== HUSKY_SETTINGS_HISTORY::current() ) {
+			die( esc_html( HUSKY_SETTINGS_HISTORY::stale_message() ) );
+		}
+
 		try {
 			$options = json_decode( wp_unslash( $_POST['import_value'] ), true );// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			if ( ! is_array( $options ) ) {
 				die( esc_html__( 'Error! Wrong data format', 'woocommerce-products-filter' ) );
 			}
+
+			// an import replaces the settings: keep what was there, and make open settings pages outdated
+			$husky_snapshot = class_exists( 'HUSKY_SETTINGS_HISTORY' ) ? HUSKY_SETTINGS_HISTORY::take( 'human', 'Before a settings import', true ) : '';
 
 			foreach ( $options as $option_name => $option_data ) {
 				$option_name = sanitize_key( $option_name );
@@ -129,6 +137,9 @@ final class WOOF_EXP_IMP extends WOOF_EXT {
 				}
 
 				update_option( $option_name, $option_data );
+			}
+			if ( class_exists( 'HUSKY_SETTINGS_HISTORY' ) ) {
+				HUSKY_SETTINGS_HISTORY::bump( 'human', 'settings imported', $husky_snapshot );
 			}
 			die( esc_html__( 'Settings imported successfully. Reload the page please.', 'woocommerce-products-filter' ) );
 		} catch ( Exception $e ) {

@@ -54,6 +54,10 @@ WP_Filesystem();
 		<input type="hidden" name="woof_settings" value="" />
 		<input type="hidden" name="woof_settings[items_order]" value="<?php echo esc_html( isset( $woof_settings['items_order'] ) ? $woof_settings['items_order'] : '' ); ?>" />
 		<input type="hidden" name="_wpnonce_woof" value="<?php echo esc_attr( wp_create_nonce( 'woof_save_option' ) ); ?>">
+		<?php // the revision of the settings this page was drawn with: an outdated page is not saved ?>
+		<input type="hidden" name="husky_settings_revision" id="husky_settings_revision" value="<?php echo intval( HUSKY_SETTINGS_HISTORY::current() ); ?>">
+		<div id="woof_settings_lock_notice" class="woof-notice" style="display:none;border-color:#dba617 !important;background-color:#fcf9e8;color:#3c434a;margin-bottom:12px;"></div>
+		<div id="woof_settings_agent_line" style="display:none;margin:0 0 12px;color:#50575e;"></div>
 		<?php if ( version_compare( WOOCOMMERCE_VERSION, WOOF_MIN_WOOCOMMERCE_VERSION, '<' ) ) : ?>
 
 			<div id="message" class="error fade"><p><strong><?php esc_html_e( 'ATTENTION! Your version of the woocommerce plugin is too obsolete. There is no warranty for working with HUSKY!!', 'woocommerce-products-filter' ); ?></strong></p></div>
@@ -325,6 +329,13 @@ if ( ! $WOOF->show_notes && ! is_dir( WOOF_PATH . 'freemius' ) ) :
 							if ( in_array( $key, $this->items_keys ) ) {
 								woof_print_item_by_key_list( $key, $woof_settings );
 							} elseif ( isset( $taxonomies[ $key ] ) ) {
+								// Service taxonomies of WooCommerce: product_visibility (featured, hidden, out of stock,
+								// rating marks) and pos_product_visibility (point of sale). They stay in get_taxonomies()
+								// because the "Featured products" filter and the request parsers rely on product_visibility,
+								// and are listed here only for shops that already switched them on.
+								if ( in_array( $key, array( 'product_visibility', 'pos_product_visibility' ), true ) && empty( $woof_settings['tax'][ $key ] ) ) {
+									continue;
+								}
 									woof_print_tax_list( $key, $taxonomies[ $key ], $woof_settings );
 							}
 						}

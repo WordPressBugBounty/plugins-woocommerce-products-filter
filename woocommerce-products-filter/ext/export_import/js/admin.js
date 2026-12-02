@@ -31,7 +31,9 @@ jQuery( '#woof_do_import' ).on(
 			var data = {
 				action: "woof_do_import_data",
 				import_value: data_import,
-				_nonce: jQuery( '#woof_import_settings_nc' ).val()
+				_nonce: jQuery( '#woof_import_settings_nc' ).val(),
+				// the revision of the settings this page was drawn with: an outdated page is not imported from
+				husky_settings_revision: jQuery( '#husky_settings_revision' ).val()
 			};
 			jQuery.post(
 				ajaxurl,

@@ -309,7 +309,12 @@ var woof_sort_order = [];
                 formdata: JSON.stringify(formdata)	
             };
 
-            $.post(ajaxurl, data, function () {
+            $.post(ajaxurl, data, function (response) {
+                // an outdated page is not saved: the server says so instead of storing it
+                if (typeof woof_settings_lock !== 'undefined' && woof_settings_lock.is_stale_answer(response)) {
+                    woof_hide_info_popup();
+                    return;
+                }
                 window.location = woof_save_link;
             });
 

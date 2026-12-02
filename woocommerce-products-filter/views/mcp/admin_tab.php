@@ -12,6 +12,8 @@ $server   = sanitize_title( HUSKY_MCP_TOOLS::server_name() );
 $json_cc  = wp_json_encode( array( 'mcpServers' => array( $server => array( 'type' => 'http', 'url' => $public_url ) ) ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
 $json_cur = wp_json_encode( array( 'mcpServers' => array( $server => array( 'url' => $public_url ) ) ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
 $json_vsc = wp_json_encode( array( 'servers' => array( $server => array( 'type' => 'http', 'url' => $public_url ) ) ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
+// the second sub-tab exists only when another channel fills it (the administrator agent connection)
+$agent_tab = (bool) has_action( 'woof_mcp_tab_agent' );
 $yes_no   = array(
 	0 => esc_html__( 'No', 'woocommerce-products-filter' ),
 	1 => esc_html__( 'Yes', 'woocommerce-products-filter' ),
@@ -24,13 +26,41 @@ $yes_no   = array(
 			<h4><?php esc_html_e( 'MCP Server', 'woocommerce-products-filter' ); ?></h4>
 		</div>
 		<div class="col-button">
-			<a href="https://products-filter.com/mcp-server" target="_blank" class="button-primary"><span class="icon-info"></span></a>
+			<a href="https://products-filter.com/mcp-server" target="_blank" class="button-primary" title="<?php esc_attr_e( 'Shop MCP server', 'woocommerce-products-filter' ); ?>"><span class="icon-info"></span></a>
+			<?php if ( $agent_tab ) : ?>
+				<a href="https://products-filter.com/mcp-admin-server" target="_blank" class="button-primary" title="<?php esc_attr_e( 'Administrator agent', 'woocommerce-products-filter' ); ?>"><span class="icon-cog-outline"></span></a>
+			<?php endif; ?>
 		</div>
 	</div>
 
+	<?php if ( $agent_tab ) : ?>
+	<div class="woof-tabs woof-tabs-style-line">
+
+		<nav>
+			<ul>
+				<li>
+					<a href="#tabs-mcp-shop">
+						<span class="icon-link"></span>
+						<span><?php esc_html_e( 'Shop MCP server', 'woocommerce-products-filter' ); ?></span>
+					</a>
+				</li>
+				<li>
+					<a href="#tabs-mcp-agent">
+						<span class="icon-cog-outline"></span>
+						<span><?php esc_html_e( 'Administrator agent', 'woocommerce-products-filter' ); ?></span>
+					</a>
+				</li>
+			</ul>
+		</nav>
+
+		<div class="content-wrap">
+
+			<section id="tabs-mcp-shop">
+	<?php endif; ?>
+
 	<div class="woof-control-section">
 
-		<h5><?php esc_html_e( 'Enable MCP server', 'woocommerce-products-filter' ); ?></h5>
+		<h5><?php esc_html_e( 'Enable Shop MCP server', 'woocommerce-products-filter' ); ?></h5>
 
 		<div class="woof-control-container">
 			<div class="woof-control">
@@ -356,5 +386,25 @@ $yes_no   = array(
 		#tabs-mcp table.woof-mcp-rl input { width: 90px; }
 		#tabs-mcp textarea#woof_mcp_instructions { width: 100%; font-size: 12px; }
 	</style>
+
+<?php
+	// blocks of other channels at the end of the shop server settings
+	do_action( 'woof_mcp_tab_after' );
+	?>
+
+	<?php if ( $agent_tab ) : ?>
+			</section>
+
+			<section id="tabs-mcp-agent">
+				<?php
+				// the administrator agent connection: a channel of its own, on a sub-tab of its own
+				do_action( 'woof_mcp_tab_agent' );
+				?>
+			</section>
+
+		</div>
+
+	</div>
+	<?php endif; ?>
 
 </section>

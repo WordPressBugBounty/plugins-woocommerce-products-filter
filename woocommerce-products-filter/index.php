@@ -7,7 +7,7 @@
 	Tested up to: 7.2
 	Author: realmag777
 	Author URI: https://pluginus.net/
-	Version: 1.5.0
+	Version: 1.5.1
 	Requires PHP: 7.4
 	Tags: filter,search,woocommerce,woocommerce filter,woocommerce product filter,woocommerce products filter,products filter,product filter,filter of products,filter for products,filter for woocommerce
 	Text Domain: woocommerce-products-filter
@@ -55,6 +55,22 @@ if ( ! function_exists( 'woof_uninstall_cleanup' ) ) {
 		global $wpdb;
 		// Drop the plugin's query cache table on uninstall.
 		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}woof_query_cache" );
+
+		// Everything the administrator agent connection stored: connection hash, log, service options.
+		if ( ! class_exists( 'HUSKY_AGENT', false ) && file_exists( __DIR__ . '/classes/agent/boot.php' ) ) {
+			require_once __DIR__ . '/classes/agent/boot.php';
+		}
+		if ( class_exists( 'HUSKY_AGENT', false ) ) {
+			HUSKY_AGENT::uninstall();
+		}
+
+		// The revision number and the snapshots of the settings.
+		if ( ! class_exists( 'HUSKY_SETTINGS_HISTORY', false ) && file_exists( __DIR__ . '/classes/settings_history.php' ) ) {
+			require_once __DIR__ . '/classes/settings_history.php';
+		}
+		if ( class_exists( 'HUSKY_SETTINGS_HISTORY', false ) ) {
+			HUSKY_SETTINGS_HISTORY::uninstall();
+		}
 	}
 }
 
@@ -110,7 +126,7 @@ define( 'WOOF_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WOOF_LINK', plugin_dir_url( __FILE__ ) );
 define( 'WOOF_PLUGIN_NAME', plugin_basename( __FILE__ ) );
 define( 'WOOF_EXT_PATH', WOOF_PATH . 'ext/' );
-define( 'WOOF_VERSION', '1.5.0' );
+define( 'WOOF_VERSION', '1.5.1' );
 // define('WOOF_VERSION', uniqid('woof-')); //for dev only to avoid js/css cache
 define( 'WOOF_MIN_WOOCOMMERCE_VERSION', '6.0' );
 // classes
@@ -130,8 +146,17 @@ require WOOF_PATH . 'installer/first_settings.php';
 // public read-only MCP server, off until the owner switches it on
 require WOOF_PATH . 'classes/mcp/boot.php';
 HUSKY_MCP::init();
+// the "HUSKY Products Filter" block for the block editor and block themes
+require WOOF_PATH . 'classes/filter_block.php';
+HUSKY_FILTER_BLOCK::init();
+// revision number and snapshots of the settings: an outdated settings page is not saved
+require WOOF_PATH . 'classes/settings_history.php';
+HUSKY_SETTINGS_HISTORY::init();
+// administrator agent connection: a private MCP channel, off until the owner switches it on
+require WOOF_PATH . 'classes/agent/boot.php';
+HUSKY_AGENT::init();
 
-// 27-11-2026
+// 01-12-2026
 if ( ! class_exists( 'HUSKY' ) ) {
 final class HUSKY {
 
@@ -210,7 +235,9 @@ final class HUSKY {
 			return;
 		}
 		
-		if ( $this->is_rest_request() && ! HUSKY_MCP::is_mcp_request() ) {
+		// REST requests are left alone, except the two MCP endpoints of the plugin itself:
+		// the public server and the administrator agent connection need the filter machinery
+		if ( $this->is_rest_request() && ! HUSKY_MCP::is_mcp_request() && ! HUSKY_AGENT::is_agent_request() ) {
 			return;
 	    }
 		
@@ -221,6 +248,9 @@ final class HUSKY {
 		// ***
 		$first_init = (int) get_option( 'woof_first_init', 0 );
 		if ( $first_init != 1 ) {
+			// A really new shop has no HUSKY settings in the database yet. An update, a re-activation
+			// or a re-install over saved settings never gets the mark below.
+			$is_new_install = ( false === get_option( 'woof_settings', false ) );
 			update_option( 'woof_first_init', 1 );
 			update_option( 'woof_set_automatically', 0 ); // disabled on 13-07-2023
 			update_option( 'woof_autosubmit', 1 );
@@ -253,6 +283,12 @@ final class HUSKY {
 
 			$first_settings = new WoofFirstSettings( $this );
 			$first_settings->init_first_settings();
+
+			if ( $is_new_install ) {
+				// New installs only: products drawn by AJAX fall back to the products per page of the
+				// shop page (see woof_products()). Shops which already work keep their numbers.
+				update_option( 'husky_per_page_as_shop', 1 );
+			}
 
 			// ***
 			update_option( 'image_default_link_type', 'file' ); // http://wordpress.stackexchange.com/questions/9727/link-to-file-url-by-default
@@ -408,6 +444,23 @@ final class HUSKY {
 				return;
 			}
 
+			// An outdated page is not saved. The page sends the revision number it was drawn with; when
+			// the settings were written since (by the agent connection, in another tab, by another
+			// administrator), nothing is stored and the page is told to reload. A page drawn before
+			// this check existed sends no number and saves as it always did.
+			if ( isset( $data['husky_settings_revision'] ) && intval( $data['husky_settings_revision'] ) !== HUSKY_SETTINGS_HISTORY::current() ) {
+				wp_send_json(
+					array(
+						'husky_stale' => true,
+						'message'     => HUSKY_SETTINGS_HISTORY::stale_message(),
+						'revision'    => HUSKY_SETTINGS_HISTORY::current(),
+					)
+				);
+			}
+
+			// a copy of what is about to be replaced, unless the newest snapshot already holds it
+			$husky_snapshot = HUSKY_SETTINGS_HISTORY::take( 'human', 'Before a save on the settings page', true );
+
 			// WC_Admin_Settings
 			$allowed_keys_post = array_column( $this->get_options(), 'id' );
 			$post_data         = array_intersect_key( $data, array_flip( $allowed_keys_post ) );
@@ -511,16 +564,31 @@ final class HUSKY {
 					}
 				}
 
-				update_option( 'woof_settings', $data['woof_settings'] );
+				$this->store_settings( $data['woof_settings'] );
 
-				// after-save work of parts with their own needs (MCP: rewrite rules)
-				do_action( 'woof_settings_saved', $data['woof_settings'] );
+				// every other open settings page is outdated from now on
+				HUSKY_SETTINGS_HISTORY::bump( 'human', 'saved on the settings page', $husky_snapshot );
 			}
 			
 			wp_cache_flush();
 		}
 
 		die( 'done' );
+	}
+
+	/**
+	 * Stores the woof_settings option and lets the parts with their own needs react.
+	 * The one place the settings array is written from: the settings page and the
+	 * administrator agent connection both end here.
+	 *
+	 * @param array $settings the whole woof_settings array, already sanitized
+	 */
+	public function store_settings( $settings ) {
+
+		update_option( 'woof_settings', $settings );
+
+		// after-save work of parts with their own needs (MCP: rewrite rules)
+		do_action( 'woof_settings_saved', $settings );
 	}
 
 	public function print_plugin_options() {
@@ -533,6 +601,19 @@ final class HUSKY {
 		wp_enqueue_script( 'wp-color-picker' );
 		wp_enqueue_media();
 		wp_enqueue_script( 'woof', WOOF_LINK . 'js/plugin_options.js', array( 'jquery', 'jquery-ui-core', 'jquery-ui-sortable' ), WOOF_VERSION );
+
+		// the page learns when the settings were changed elsewhere and stops being saveable
+		wp_enqueue_script( 'woof-settings-lock', WOOF_LINK . 'js/settings_lock.js', array( 'jquery', 'heartbeat' ), WOOF_VERSION, true );
+		wp_localize_script(
+			'woof-settings-lock',
+			'woof_settings_lock_data',
+			array(
+				'ajax'   => admin_url( 'admin-ajax.php' ),
+				'nonce'  => wp_create_nonce( 'woof_settings_revision' ),
+				'state'  => HUSKY_SETTINGS_HISTORY::page_state(),
+				'reload' => __( 'Reload page', 'woocommerce-products-filter' ),
+			)
+		);
 
 		ob_start();
 		?>
@@ -2129,7 +2210,7 @@ final class HUSKY {
 		}
 		//++++
 		//for ajax output
-		if (get_option('woof_try_ajax', 0) && !WOOF_REQUEST::isset('woof_products_doing') && !$is_wc_shortcode) {
+		if (get_option('woof_try_ajax', 0) && !WOOF_REQUEST::isset('woof_products_doing') && !$is_wc_shortcode && !$this->is_block_products_loop()) {
 			echo '<div class="woocommerce woocommerce-page woof_shortcode_output">';
 			$shortcode_txt = "woof_products is_ajax=1";
 			if ($this->is_really_current_term_exists()) {
@@ -2152,10 +2233,22 @@ final class HUSKY {
 			$is_wc_shortcode = wc_get_loop_prop('is_shortcode');
 		}
 		//for ajax output
-		if (get_option('woof_try_ajax', 0) && !WOOF_REQUEST::isset('woof_products_doing') && !$is_wc_shortcode) {// woo3.3
+		if (get_option('woof_try_ajax', 0) && !WOOF_REQUEST::isset('woof_products_doing') && !$is_wc_shortcode && !$this->is_block_products_loop()) {// woo3.3
 			echo '</div>';
 			echo '</div>';
 		}
+	}
+
+	/**
+	 * Whether the product list is being drawn by blocks (the Product Collection
+	 * block in a template of a block theme). WooCommerce fires the classic loop
+	 * hooks for such a list from its "render_block" filter. The AJAX redraw of
+	 * the plugin cannot replace a list of blocks: the address changed and the
+	 * products stayed the same. Without the AJAX wrapper the filter works there
+	 * by page reload. The filter lets a site return to the previous behaviour.
+	 */
+	private function is_block_products_loop() {
+		return (bool) apply_filters( 'woof_is_block_products_loop', (bool) doing_filter( 'render_block' ) );
 	}
 
 	public function get_request_data($apply_filters = true) {
@@ -2396,6 +2489,15 @@ final class HUSKY {
 		return apply_filters('woof_get_meta_query', $meta_query);
 	}
 
+	//products per page of the shop page: WooCommerce columns x rows, with the filter themes and plugins use
+	public function get_shop_per_page() {
+		if (!function_exists('wc_get_default_products_per_row') OR !function_exists('wc_get_default_product_rows_per_page')) {
+			return 0;
+		}
+
+		return intval(apply_filters('loop_shop_per_page', wc_get_default_products_per_row() * wc_get_default_product_rows_per_page()));
+	}
+
 	public function woof_products_ids_prediction($atts) {
 		return $this->woof_products($atts, true);// nosemgrep
 	}
@@ -2509,6 +2611,10 @@ final class HUSKY {
 				$args['posts_per_page'] = $this->get_option('per_page');
 			} else {
 				$args['posts_per_page'] = get_option('posts_per_page');
+				//installs marked as new show as many products as the shop page does
+				if (get_option('husky_per_page_as_shop', 0) AND $this->get_shop_per_page() > 0) {
+					$args['posts_per_page'] = $this->get_shop_per_page();
+				}
 			}
 		}
 
@@ -3649,6 +3755,11 @@ final class HUSKY {
 
 		//the MCP endpoint needs the filter whatever "init only on" says
 		if (HUSKY_MCP::is_mcp_request()) {
+			return true;
+		}
+
+		//so does the administrator agent connection
+		if (HUSKY_AGENT::is_agent_request()) {
 			return true;
 		}
 

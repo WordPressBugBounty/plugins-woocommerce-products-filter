@@ -87,6 +87,8 @@ class WoofFirstSettings {
 				'behavior'          => 'title_or_content_or_excerpt',
 				'autocomplete'      => 1,
 				'sku_compatibility' => 1,
+				// a visible hint in the field; the owner can change or clear it in the element options
+				'placeholder'       => esc_html__( 'Search products...', 'woocommerce-products-filter' ),
 			),
 			'listen_catalog_visibility' => 1,
 			// taxonomies

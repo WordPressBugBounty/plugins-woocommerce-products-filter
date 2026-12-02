@@ -1252,3 +1252,31 @@ ul.chosen-results{
 	background-position: 100% 0, center 0, center 115px, center 142px;
 	}
 }
+
+/* The autocomplete list of the text search is positioned under its field: the default auto filter
+   skin limits every filter block to 250px with hidden overflow, which cut the list off */
+.woof_sid_auto_shortcode .woof_text_search_container{
+	overflow: visible;
+	max-height: none;
+}
+
+/************** Storefront ***********************/
+/* The auto filter panel opens in the page flow, it does not cover the sorting bar, the pagination and the products */
+.theme-storefront .woof_autohide_wrapper .woof_auto_show{
+	position: relative;
+}
+
+/* Room for the max price label of the range slider: it must not run into the next filter column */
+.theme-storefront .woof_sid_auto_shortcode .woof_price_filter,
+.theme-storefront .woof_auto_2_columns .woof_price_filter,
+.theme-storefront .woof_auto_3_columns .woof_price_filter,
+.theme-storefront .woof_auto_4_columns .woof_price_filter{
+	padding-right: 24px;
+}
+
+/* Label buttons of the flat grey skin: readable text on hover and when checked */
+.theme-storefront .woof_sid_flat_grey .woof_list_label li .woof_label_term:hover,
+.theme-storefront .woof_sid_flat_grey .woof_list_label li .woof_label_term.checked{
+	color: #22343a;
+}
+/************** Storefront end ***********************/
