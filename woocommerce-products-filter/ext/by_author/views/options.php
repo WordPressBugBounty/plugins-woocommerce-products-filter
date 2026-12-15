@@ -45,7 +45,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	}
 	?>
 
-	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][placeholder]" value="<?php echo wp_kses_post( wp_unslash( $woof_settings[ $key ]['placeholder'] ) ); ?>" />
+	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][placeholder]" value="<?php echo esc_attr( wp_unslash( $woof_settings[ $key ]['placeholder'] ) ); ?>" />
 	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][role]" value="<?php echo esc_html( $woof_settings[ $key ]['role'] ); ?>" />
 	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][view]" value="<?php echo esc_html( $woof_settings[ $key ]['view'] ); ?>" />
 

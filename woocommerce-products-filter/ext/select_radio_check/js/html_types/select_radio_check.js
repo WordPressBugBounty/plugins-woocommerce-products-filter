@@ -68,6 +68,9 @@ function woof_init_select_radio_check() {
                     if (typeof txt === 'undefined')
                     {
                         txt = v;
+                    } else {
+                        //the value was read from the page: it is text, not markup
+                        txt = jQuery('<i>').text(txt).html();
                     }
                 }
 

@@ -31,7 +31,7 @@ $search_id = uniqid( 'woof_txt_search' );
 			}
 		}
 		?>
-						value="<?php echo esc_html( $woof_text ); ?>" autocomplete="off" />
+						value="<?php echo WOOF_HELPER::esc_attr_no_shortcodes( $woof_text ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- esc_attr() inside ?>" autocomplete="off" />
 
 		<?php if ( isset( $data['notes_for_customer'] ) and ! empty( $data['notes_for_customer'] ) ) : ?>
 			<span class="woof_text_notes_for_customer"><?php echo wp_kses_post( wp_unslash( $data['notes_for_customer'] ) ); ?></span>

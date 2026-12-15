@@ -5,7 +5,7 @@ Tags: filter, woocommerce filter, woocommerce, product filter, ajax filter
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.1
+Stable tag: 1.5.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 WC requires at least: 6.0
@@ -190,6 +190,11 @@ R: You can report security bugs through the Patchstack Vulnerability Disclosure 
 
 
 == Changelog ==
+
+= 1.5.2 =
+* Security: several security issues fixed. Thanks to AndrewN and sec0x1 (Patchstack) and the WooCommerce QIT team for the reports
+* Improved: text search with the "+SKU" option is faster on large catalogs (SKU is read from the WooCommerce product lookup table)
+* Fixed: minor PHP warnings and errors on unusual requests
 
 = 1.5.1 =
 * New: Administrator agent connection (MCP admin server) - connect your own AI agent (Claude Code, Claude) and let it set the filter up: it reads the shop, changes filter settings with a preview and a rollback, places the filter (widget, page, block theme template, Elementor, Beaver Builder, Divi 4), adds code through a code snippets plugin and finds out why something does not work. Off by default. https://products-filter.com/mcp-admin-server

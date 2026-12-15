@@ -275,7 +275,7 @@ final class WOOF_SD extends WOOF_EXT {
 			'wp_ajax_woof_sd_boot',
 			function () {
 
-				if ( ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
+				if ( ! current_user_can( 'manage_woocommerce' ) || ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
 					die( '0' );
 				}
 				$rows_raw = $this->get_elements();
@@ -330,7 +330,7 @@ final class WOOF_SD extends WOOF_EXT {
 		add_action(
 			'wp_ajax_woof_sd_get_options',
 			function () {
-				if ( ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
+				if ( ! current_user_can( 'manage_woocommerce' ) || ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
 					die( '0' );
 				}
 
@@ -391,7 +391,7 @@ final class WOOF_SD extends WOOF_EXT {
 		add_action(
 			'wp_ajax_woof_sd_change_template',
 			function () {
-				if ( ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
+				if ( ! current_user_can( 'manage_woocommerce' ) || ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
 					die( '0' );
 				}
 
@@ -404,7 +404,7 @@ final class WOOF_SD extends WOOF_EXT {
 		add_action(
 			'wp_ajax_woof_sd_change_demo_taxonomy',
 			function () {
-				if ( ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
+				if ( ! current_user_can( 'manage_woocommerce' ) || ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
 					die( '0' );
 				}
 
@@ -419,7 +419,7 @@ final class WOOF_SD extends WOOF_EXT {
 		add_action(
 			'wp_ajax_woof_sd_create_element',
 			function () {
-				if ( ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
+				if ( ! current_user_can( 'manage_woocommerce' ) || ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
 					die( '0' );
 				}
 
@@ -431,7 +431,7 @@ final class WOOF_SD extends WOOF_EXT {
 		add_action(
 			'wp_ajax_woof_sd_change_title',
 			function () {
-				if ( ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
+				if ( ! current_user_can( 'manage_woocommerce' ) || ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
 					die( '0' );
 				}
 				$id    = intval( $_REQUEST['id'] );
@@ -452,7 +452,7 @@ final class WOOF_SD extends WOOF_EXT {
 		add_action(
 			'wp_ajax_woof_sd_update_option',
 			function () {
-				if ( ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
+				if ( ! current_user_can( 'manage_woocommerce' ) || ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
 					die( '0' );
 				}
 				$id    = intval( $_REQUEST['id'] );
@@ -471,7 +471,7 @@ final class WOOF_SD extends WOOF_EXT {
 		add_action(
 			'wp_ajax_woof_sd_reset',
 			function () {
-				if ( ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
+				if ( ! current_user_can( 'manage_woocommerce' ) || ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
 					die( '0' );
 				}
 				$this->db->update( $this->table, array( 'options' => null ), array( 'id' => intval( $_REQUEST['id'] ) ) );
@@ -482,7 +482,7 @@ final class WOOF_SD extends WOOF_EXT {
 		add_action(
 			'wp_ajax_woof_sd_delete_row',
 			function () {
-				if ( ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
+				if ( ! current_user_can( 'manage_woocommerce' ) || ! isset( $_REQUEST['sd_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['sd_nonce'] ) ), 'woof_sd_nonce' ) ) {
 					die( '0' );
 				}
 				$this->db->delete( $this->table, array( 'id' => intval( $_REQUEST['id'] ) ) );

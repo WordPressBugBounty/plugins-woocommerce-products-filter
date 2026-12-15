@@ -57,6 +57,13 @@ final class HUSKY_MCP_ABILITIES {
 					'input_schema'        => HUSKY_MCP_TOOLS::input_schema( $tool ),
 					'output_schema'       => HUSKY_MCP_TOOLS::output_schema( $tool ),
 					'execute_callback'    => function ( $input = null ) use ( $tool ) {
+						// the same request limit as the MCP address of the shop
+						require_once __DIR__ . '/rate_limit.php';
+						$ip   = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+						$wait = HUSKY_MCP_RATE_LIMIT::check( (string) apply_filters( 'woof_mcp_client_ip', $ip ) );
+						if ( $wait > 0 ) {
+							return new WP_Error( 'woof_mcp_rate_limited', 'Too many requests. Try again in ' . intval( $wait ) . ' seconds.', array( 'status' => 429 ) );
+						}
 						return HUSKY_MCP_TOOLS::run( $tool, is_array( $input ) ? $input : array() );
 					},
 					'permission_callback' => '__return_true',

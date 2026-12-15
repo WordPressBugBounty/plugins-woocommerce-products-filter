@@ -221,7 +221,18 @@ class HuskyText {
 
                             if (parseInt(_this.data.title_light)) {
                                 let pattern = new RegExp('(' + search_text + ')', 'ig');
-                                title_link.innerHTML = title.innerText.replace(pattern, `<span class='woof_husky_txt-highlight'>$1</span>`);
+                                //the title is text: it is escaped piece by piece around the highlighted matches
+                                let esc = (s) => s.replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+                                let raw = title.innerText, html = '', last = 0;
+                                raw.replace(pattern, (m, g, off) => {
+                                    if (m === '') {
+                                        return m;
+                                    }
+                                    html += esc(raw.slice(last, off)) + "<span class='woof_husky_txt-highlight'>" + esc(m) + '</span>';
+                                    last = off + m.length;
+                                    return m;
+                                });
+                                title_link.innerHTML = html + esc(raw.slice(last));
                             }
 
 

@@ -548,7 +548,7 @@ final class HUSKY_AGENT_TOOLS_DIAG {
 
 		$_GET     = $request;
 		$_REQUEST = $request;
-		wp_set_current_user( 0 );
+		wp_set_current_user( 0 ); // phpcs:ignore Generic.PHP.ForbiddenFunctions.Discouraged -- the shop is read as a guest sees it; the user is restored below.
 		HUSKY::$mcp_front_query = true;
 
 		try {
@@ -557,7 +557,7 @@ final class HUSKY_AGENT_TOOLS_DIAG {
 			HUSKY::$mcp_front_query = false;
 			$_GET                   = $saved_get;
 			$_REQUEST               = $saved_req;
-			wp_set_current_user( $user );
+			wp_set_current_user( $user ); // phpcs:ignore Generic.PHP.ForbiddenFunctions.Discouraged -- restores the user of the request.
 			WOOF_REQUEST::del( 'woof_current_recount' );
 			WOOF_REQUEST::del( 'woof_dyn_recount_going' );
 			wp_reset_postdata();

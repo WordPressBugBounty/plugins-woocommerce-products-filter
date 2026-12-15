@@ -29,7 +29,7 @@ class WOOF_REQUEST {
 			if ( self::isset( $key ) ) {
 				// Objects never come from HTTP input, only from set(); unslashing would modify them in place
 				if ( isset( $_REQUEST[ $key ][ $key2 ] ) && is_object( $_REQUEST[ $key ][ $key2 ] ) ) {
-					return $_REQUEST[ $key ][ $key2 ];
+					return $_REQUEST[ $key ][ $key2 ];// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- an object the plugin stored itself with set(), HTTP input is never an object
 				}
 				return isset( $_REQUEST[ $key ][ $key2 ] ) ? self::sanitize( wp_unslash( $_REQUEST[ $key ][ $key2 ] ) ) : '';// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			}
@@ -38,7 +38,7 @@ class WOOF_REQUEST {
 		if ( self::isset( $key ) ) {
 			// Objects never come from HTTP input, only from set(); unslashing would strip the escaping from a stored WP_Query SQL
 			if ( is_object( $_REQUEST[ $key ] ) ) {
-				return $_REQUEST[ $key ];
+				return $_REQUEST[ $key ];// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- an object the plugin stored itself with set(), HTTP input is never an object
 			}
 			return self::sanitize( wp_unslash( $_REQUEST[ $key ] ) );// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		}

@@ -22,6 +22,57 @@ final class WOOF_HELPER {
 		$wp_filesystem->put_contents( $log_file, $existing . $string . PHP_EOL, FS_CHMOD_FILE );
 	}
 
+	/**
+	 * For HTML that WordPress scans for shortcodes once more after it is printed
+	 * (block output, block widgets): square brackets become entities, so a value
+	 * a visitor sent in the address can never be read as a shortcode. Browsers
+	 * show the same text. Scripts and styles keep their brackets, there only an
+	 * opening bracket in front of a registered shortcode name gets a space.
+	 */
+	public static function neutralize_shortcodes( $html ) {
+		$html = (string) $html;
+		if ( false === strpos( $html, '[' ) ) {
+			return $html;
+		}
+		global $shortcode_tags;
+		$tags = array();
+		foreach ( array_keys( (array) $shortcode_tags ) as $tag ) {
+			$tags[] = preg_quote( (string) $tag, '#' );
+		}
+		$tags = implode( '|', $tags );
+		$out  = preg_replace_callback(
+			'#(<(script|style)\b[^>]*>.*?</\2\s*>)|\[|\]#is',
+			function ( $m ) use ( $tags ) {
+				if ( ! empty( $m[1] ) ) {
+					return '' === $tags ? $m[1] : preg_replace( '#\[(?=/?(?:' . $tags . ')(?![\w-]))#', '[ ', $m[1] );
+				}
+				return '[' === $m[0] ? '&#91;' : '&#93;';
+			},
+			$html
+		);
+		return null === $out ? str_replace( array( '[', ']' ), array( '&#91;', '&#93;' ), $html ) : $out;
+	}
+
+	/**
+	 * esc_attr() for a value that came with the request: square brackets go out
+	 * as entities, so the value is never read as a shortcode by a later
+	 * do_shortcode() pass over the page. The browser shows the same text.
+	 */
+	public static function esc_attr_no_shortcodes( $value ) {
+		return str_replace( array( '[', ']' ), array( '&#91;', '&#93;' ), esc_attr( (string) $value ) );
+	}
+
+	/**
+	 * A price from the request: a number as it was typed, anything else as float.
+	 */
+	public static function sanitize_price( $value ) {
+		$value = trim( is_scalar( $value ) ? (string) $value : '' );
+		if ( '' === $value || preg_match( '/^-?\d+([.,]\d+)?$/', $value ) ) {
+			return $value;
+		}
+		return (string) floatval( $value );
+	}
+
 	public static function escape( $value, $echo = false ) {
 		if ( is_string( $value ) ) {
 			if ( $echo ) {
@@ -439,8 +490,8 @@ final class WOOF_HELPER {
 			$max = self::get_max_price( $additional_taxes );
 		}
 
-		$min_price = woof()->is_isset_in_request_data( 'min_price' ) ? esc_attr( $request['min_price'] ) : '';
-		$max_price = woof()->is_isset_in_request_data( 'max_price' ) ? esc_attr( $request['max_price'] ) : '';
+		$min_price = woof()->is_isset_in_request_data( 'min_price' ) ? self::sanitize_price( $request['min_price'] ) : '';
+		$max_price = woof()->is_isset_in_request_data( 'max_price' ) ? self::sanitize_price( $request['max_price'] ) : '';
 		if ( wc_tax_enabled() && 'incl' === get_option( 'woocommerce_tax_display_shop' ) && ! wc_prices_include_tax() ) {
 			$tax_classes = array_merge( array( '' ), WC_Tax::get_tax_classes() );
 			$class_max   = $max;
@@ -523,8 +574,8 @@ final class WOOF_HELPER {
 		global $_chosen_attributes, $wpdb, $wp, $WOOF;
 		$request = woof()->get_request_data();
 
-		$min_price = woof()->is_isset_in_request_data( 'min_price' ) ? esc_attr( $request['min_price'] ) : '';
-		$max_price = woof()->is_isset_in_request_data( 'max_price' ) ? esc_attr( $request['max_price'] ) : '';
+		$min_price = woof()->is_isset_in_request_data( 'min_price' ) ? self::sanitize_price( $request['min_price'] ) : '';
+		$max_price = woof()->is_isset_in_request_data( 'max_price' ) ? self::sanitize_price( $request['max_price'] ) : '';
 
 		// Remember current filters/search
 		$fields = '';
@@ -805,6 +856,11 @@ final class WOOF_HELPER {
 			$prices = $wpdb->get_row( $sql );
 
 			$data[ $data_key ] = $prices;
+			// one option holds every price range ever asked for: only the newest are kept
+			$limit = max( 10, intval( apply_filters( 'woof_min_max_prices_cache_size', 200 ) ) );
+			if ( count( $data ) > $limit ) {
+				$data = array_slice( $data, -$limit, null, true );
+			}
 			set_transient( 'woof_min_max_prices', $data, 1 * 24 * 3600 ); // 1 day
 		} else {
             //phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- SQL built by WP_Meta_Query and WP_Tax_Query internals, not user input.

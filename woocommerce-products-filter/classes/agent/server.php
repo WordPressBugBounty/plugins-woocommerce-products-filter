@@ -166,7 +166,7 @@ final class HUSKY_AGENT_SERVER {
 		}
 
 		// from here on the request is the user who created the connection
-		wp_set_current_user( intval( $connection['user_id'] ) );
+		wp_set_current_user( intval( $connection['user_id'] ) ); // phpcs:ignore Generic.PHP.ForbiddenFunctions.Discouraged -- the request is authenticated by the connection secret, it acts as the administrator who created the connection.
 
 		self::$connection = $connection;
 		self::$auth       = $connection;

@@ -3,4 +3,5 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly
 }
 
-echo do_shortcode( stripcslashes( wp_kses_post( wp_unslash( woof()->settings['override_no_products'] ) ) ) );
+// the text is cleaned after the backslash sequences are turned into characters, not before
+echo do_shortcode( wp_kses_post( stripcslashes( wp_unslash( woof()->settings['override_no_products'] ) ) ) );

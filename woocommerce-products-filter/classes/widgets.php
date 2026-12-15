@@ -92,7 +92,7 @@ class WOOF_Widget extends WP_Widget {
 			}
 			?>
 
-			<?php echo do_shortcode( '[woof sid="widget" mobile_mode="' . esc_attr( $mobile_mode ) . '" autosubmit="' . esc_attr( $autosubmit ) . '" start_filtering_btn=' . esc_attr( $woof_start_filtering_btn ) . ' price_filter=' . esc_attr( $price_filter ) . ' redirect="' . esc_attr( $redirect ) . '" ajax_redraw="' . esc_attr( $ajax_redraw ) . '" btn_position="' . esc_attr( $btn_position ) . '" dynamic_recount="' . esc_attr( $dynamic_recount ) . '" ]' ); ?>
+			<?php echo WOOF_HELPER::neutralize_shortcodes( do_shortcode( '[woof sid="widget" mobile_mode="' . esc_attr( $mobile_mode ) . '" autosubmit="' . esc_attr( $autosubmit ) . '" start_filtering_btn=' . esc_attr( $woof_start_filtering_btn ) . ' price_filter=' . esc_attr( $price_filter ) . ' redirect="' . esc_attr( $redirect ) . '" ajax_redraw="' . esc_attr( $ajax_redraw ) . '" btn_position="' . esc_attr( $btn_position ) . '" dynamic_recount="' . esc_attr( $dynamic_recount ) . '" ]' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the form HTML; a widget inside a block widget area is scanned for shortcodes once more ?>
 		</div>
 		<?php
 		if ( isset( $args['after_widget'] ) ) {

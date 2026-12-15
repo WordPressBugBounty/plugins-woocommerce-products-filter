@@ -899,6 +899,8 @@ function woof_draw_products_top_panel() {
 
             if (typeof range_txt != 'undefined') {
                 is_range = true;
+                //the value was read from the page: it is text, not markup
+                range_txt = jQuery('<i>').text(range_txt).html();
             }
 
             //+++
@@ -956,6 +958,9 @@ function woof_draw_products_top_panel() {
 
                             if (typeof txt === 'undefined') {
                                 txt = v;
+                            } else {
+                                //the value was read from the page: it is text, not markup
+                                txt = jQuery('<i>').text(txt).html();
                             }
                         }
                     }

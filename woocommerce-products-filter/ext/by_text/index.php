@@ -641,7 +641,9 @@ final class WOOF_EXT_BY_TEXT extends WOOF_EXT {
 			$tax_search = 1;
 		}
 
-		if ( ( isset( $this->options['sku_compatibility'] ) && $this->options['sku_compatibility'] ) || ( isset( $this->options['custom_fields'] ) && ! empty( $this->options['custom_fields'] ) ) ) {
+		// wp_postmeta is joined only for the "custom fields" setting: SKU is searched in the WooCommerce lookup table
+		// (see create_where_query()), so the "+SKU" option alone must not multiply every product by its meta rows
+		if ( ! empty( $this->get_postmeta_search_keys() ) ) {
 			$meta_search = 1;
 		}
 
@@ -678,7 +680,38 @@ final class WOOF_EXT_BY_TEXT extends WOOF_EXT {
 	}
 
 	/**
+	 * Meta keys of the "custom fields" setting which are searched in wp_postmeta.
+	 * _sku is never one of them: SKU is always searched in the WooCommerce lookup table.
+	 */
+	private function get_postmeta_search_keys() {
+		$keys = array();
+
+		if ( isset( $this->options['custom_fields'] ) && ! empty( $this->options['custom_fields'] ) ) {
+			$keys = explode( ',', $this->options['custom_fields'] );
+			$keys = array_map( 'trim', $keys );
+		}
+
+		return array_values( array_diff( $keys, array( '_sku' ) ) );
+	}
+
+	/**
+	 * Is SKU a part of the text search: the "+SKU" option, or _sku written into the "custom fields" setting.
+	 */
+	private function is_sku_search() {
+		if ( isset( $this->options['sku_compatibility'] ) && $this->options['sku_compatibility'] ) {
+			return true;
+		}
+
+		if ( isset( $this->options['custom_fields'] ) && ! empty( $this->options['custom_fields'] ) ) {
+			return in_array( '_sku', array_map( 'trim', explode( ',', $this->options['custom_fields'] ) ), true );
+		}
+
+		return false;
+	}
+
+	/**
 	 * Parent product IDs of published variations whose SKU matches the search term.
+	 * SKU is read from the WooCommerce lookup table (wc_product_meta_lookup.sku), not from wp_postmeta.
 	 * Memoized per request: create_where_query() runs for every WP_Query of the page (dynamic recount).
 	 */
 	private function get_parent_ids_by_variation_sku( $search_type, $like, $term ) {
@@ -700,12 +733,12 @@ final class WOOF_EXT_BY_TEXT extends WOOF_EXT {
 		$ids = $wpdb->get_col(
 			$wpdb->prepare(
 				"SELECT DISTINCT posts.post_parent
-				FROM {$wpdb->posts} AS posts
-				INNER JOIN {$wpdb->postmeta} AS pm ON ( posts.ID = pm.post_id AND pm.meta_key = '_sku' )
+				FROM {$wpdb->wc_product_meta_lookup} AS lookup
+				INNER JOIN {$wpdb->posts} AS posts ON ( posts.ID = lookup.product_id )
 				WHERE posts.post_type = 'product_variation'
 				AND posts.post_status = 'publish'
 				AND posts.post_parent > 0
-				AND pm.meta_value $search_type %s",// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				AND lookup.sku $search_type %s",// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$like
 			)
 		);
@@ -718,21 +751,16 @@ final class WOOF_EXT_BY_TEXT extends WOOF_EXT {
 		$tax_search           = 0;
 		$meta_search          = 0;
 		$search_on_vardesc    = 0;
-		$meta_search_terms    = array();
 		$general_search_terms = array();
 
 		if ( isset( $this->options['taxonomy_compatibility'] ) && $this->options['taxonomy_compatibility'] ) {
 			$tax_search = 1;
 		}
 
-		if ( isset( $this->options['custom_fields'] ) && ! empty( $this->options['custom_fields'] ) ) {
-			$meta_search_terms = explode( ',', $this->options['custom_fields'] );
-			$meta_search_terms = array_map( 'trim', $meta_search_terms );
-		}
+		// custom fields are searched in wp_postmeta (joined in posts_join()), SKU in the WooCommerce lookup table
+		$meta_search_terms = $this->get_postmeta_search_keys();
+		$sku_search        = $this->is_sku_search();
 
-		if ( isset( $this->options['sku_compatibility'] ) && $this->options['sku_compatibility'] ) {
-			$meta_search_terms[] = '_sku';
-		}
 		if ( ! empty( $meta_search_terms ) ) {
 			$meta_search = 1;
 		}
@@ -781,7 +809,7 @@ final class WOOF_EXT_BY_TEXT extends WOOF_EXT {
 			$word = $wpdb->esc_like( $term );
 			if ( isset( $this->options['search_by_full_word'] ) && intval( $this->options['search_by_full_word'] ) === 1 ) {
 				$search_type = ' RLIKE ';
-				$like        = '[[:<:]]' . $wpdb->esc_like( $term ) . '[[:>:]]';
+				$like        = '[[:<:]]' . preg_quote( $term ) . '[[:>:]]'; // a word, not a pattern: the visitor's text has no regex meaning
 			} else {
 				$like = '%' . $wpdb->esc_like( $term ) . '%';
 			}
@@ -796,6 +824,11 @@ final class WOOF_EXT_BY_TEXT extends WOOF_EXT {
 				foreach ( $meta_search_terms as $meta_term ) {
 					$sub_sql[] = $wpdb->prepare( "( postmeta.meta_key = %s AND  postmeta.meta_value $search_type %s)", $meta_term, $like );// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				}
+			}
+			if ( $sku_search ) {
+				// SKU of the product itself: the lookup table has one row per product, so no join and no extra rows.
+				// A negative term ("-word", NOT LIKE) keeps its old meaning: the product has a SKU row and it does not match.
+				$sub_sql[] = $wpdb->prepare( "({$wpdb->posts}.ID IN ( SELECT product_id FROM {$wpdb->wc_product_meta_lookup} WHERE sku $search_type %s ))", $like );// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			}
 			// Variation SKUs live on product_variation posts, so match them separately and add their parent products
 			if ( isset( $this->options['sku_compatibility'] ) && $this->options['sku_compatibility'] && ' AND ' !== $relation ) {
@@ -834,7 +867,7 @@ final class WOOF_EXT_BY_TEXT extends WOOF_EXT {
 					$word = $wpdb->esc_like( $term );
 					if ( isset( $this->options['search_by_full_word'] ) && intval( $this->options['search_by_full_word'] ) === 1 ) {
 						$search_type = ' RLIKE ';
-						$like        = '[[:<:]]' . $wpdb->esc_like( $term ) . '[[:>:]]';
+						$like        = '[[:<:]]' . preg_quote( $term ) . '[[:>:]]'; // a word, not a pattern: the visitor's text has no regex meaning
 					} else {
 						$like = '%' . $wpdb->esc_like( $term ) . '%';
 					}
@@ -1107,6 +1140,8 @@ final class WOOF_EXT_BY_TEXT extends WOOF_EXT {
 		$this->options['min_symbols']  = max( 1, intval( $this->options['min_symbols'] ), intval( $saved['min_symbols'] ) );
 		$this->options['custom_fields'] = $this->allowed_custom_fields( $this->options['custom_fields'] );
 		$this->options['behavior']      = $this->allowed_behavior( $this->options['behavior'], $saved['behavior'] );
+		// the cache belongs to the owner's settings: a request cannot switch it on and fill it with its own variant of the search
+		$this->options['use_cache'] = ! empty( $saved['use_cache'] ) ? 1 : 0;
 
 		if ( ! isset( $this->options['page'] ) || ! $this->options['page'] ) {
 			$this->options['page'] = 0;
@@ -1193,7 +1228,7 @@ final class WOOF_EXT_BY_TEXT extends WOOF_EXT {
 					// if no template lets anyway show something
 					$options[] = '<div class="woof_husky_txt-option-title">'
 							. '<a href="' . $data['permalink'] . '" target="' . $data['options']['click_target'] . '">' . $data['title'] . '</a></div>'
-							. '<div class="woof_husky_txt-option-text">&nbsp;' . __( 'Wrong path to template', 'woocommerce-products-filter' ) . $this->get_ext_path() . "views/templates/{$template}.php" . '</div>';
+							. '<div class="woof_husky_txt-option-text">&nbsp;' . esc_html__( 'Wrong path to template', 'woocommerce-products-filter' ) . ' ' . esc_html( "ext/by_text/views/templates/{$template}.php" ) . '</div>';
 				}
 			}
 		}

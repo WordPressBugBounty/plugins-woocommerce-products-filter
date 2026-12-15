@@ -30,6 +30,9 @@
 
 		if ( isset( $role ) and ! empty( $role ) ) {
 			$args['role'] = $role;
+		} else {
+			// no role chosen in the settings: authors of published products only, never the whole list of accounts
+			$args['has_published_posts'] = array( 'product' );
 		}
 		$authors_title = array();
 		$authors       = get_users( $args );

@@ -42,8 +42,8 @@ if ( wc_tax_enabled() && 'incl' === get_option( 'woocommerce_tax_display_shop' )
 	$preset_max = $class_max;
 }
 
-$min_price = $this->is_isset_in_request_data( 'min_price' ) ? esc_attr( $request['min_price'] ) : $preset_min;
-$max_price = $this->is_isset_in_request_data( 'max_price' ) ? esc_attr( $request['max_price'] ) : $preset_max;
+$min_price = $this->is_isset_in_request_data( 'min_price' ) ? WOOF_HELPER::sanitize_price( $request['min_price'] ) : $preset_min;
+$max_price = $this->is_isset_in_request_data( 'max_price' ) ? WOOF_HELPER::sanitize_price( $request['max_price'] ) : $preset_max;
 // ***
 if ( class_exists( 'WOOCS' ) ) {
 	$preset_min = apply_filters( 'woocs_exchange_value', $preset_min );

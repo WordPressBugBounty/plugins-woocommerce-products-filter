@@ -1337,6 +1337,10 @@ final class HUSKY_MCP_ENGINE {
 			case 'taxonomy':
 				$values = is_array( $value ) ? $value : explode( ',', (string) $value );
 				$values = array_values( array_filter( array_map( 'trim', array_map( 'strval', $values ) ), 'strlen' ) );
+				// every value is matched against all terms: one request may not bring thousands
+				if ( count( $values ) > 100 ) {
+					return new WP_Error( 'woof_mcp_bad_value', 'Too many values for filter ' . $label . ': 100 at most.' );
+				}
 				$flat   = self::flatten_terms( self::term_tree( $def ) );
 				$slugs  = array();
 				$bad    = array();
@@ -2175,7 +2179,7 @@ final class HUSKY_MCP_ENGINE {
 
 		$out['stock_status']      = $product->get_stock_status();
 		$out['in_stock']          = $product->is_in_stock();
-		$out['stock_quantity']    = $product->managing_stock() ? $product->get_stock_quantity() : null;
+		// the number of units left is the shop's own business: the agent gets the stock status only
 		$out['short_description'] = self::excerpt( $product, 600 );
 		$out['description']       = self::plain( $product->get_description(), 4000 );
 		$out['image']             = self::image_url( $product->get_image_id() );

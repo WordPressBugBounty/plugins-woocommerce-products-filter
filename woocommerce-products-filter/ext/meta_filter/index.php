@@ -169,7 +169,7 @@ final class WOOF_META_FILTER extends WOOF_EXT {
 	public function woof_meta_get_keys() {
 		$res = '';
 
-		if ( ! isset( $_POST['meta_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['meta_nonce'] ) ), 'woof_get_meta_keys' ) ) {
+		if ( ! current_user_can( 'manage_woocommerce' ) || ! isset( $_POST['meta_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['meta_nonce'] ) ), 'woof_get_meta_keys' ) ) {
 			die();
 		}
 

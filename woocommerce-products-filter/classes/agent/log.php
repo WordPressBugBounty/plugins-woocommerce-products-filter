@@ -33,7 +33,7 @@ final class HUSKY_AGENT_LOG {
 		$charset_collate = $wpdb->get_charset_collate();
 		$table           = self::table();
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- CREATE TABLE with WordPress globals only, no user input.
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- CREATE TABLE with the table name and charset of $wpdb only, no user input; identifiers cannot be placeholders.
 		$ok = $wpdb->query(
 			"CREATE TABLE IF NOT EXISTS `{$table}` (
 				`id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -48,6 +48,7 @@ final class HUSKY_AGENT_LOG {
 				PRIMARY KEY (`id`)
 			) {$charset_collate}"
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
 
 		if ( false === $ok ) {
 			return false;

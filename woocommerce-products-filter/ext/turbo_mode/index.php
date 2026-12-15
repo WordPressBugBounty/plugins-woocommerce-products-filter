@@ -732,7 +732,8 @@ final class WOOF_EXT_TURBO_MODE extends WOOF_EXT {
 
 	// ids of the password protected products: their variations carry no password of their own
 	private function get_protected_product_ids() {
-		return get_posts(
+		global $wpdb;
+		$ids = get_posts(
 			array(
 				'post_type'        => 'product',
 				'post_status'      => 'publish',
@@ -743,6 +744,10 @@ final class WOOF_EXT_TURBO_MODE extends WOOF_EXT {
 				'no_found_rows'    => true,
 			)
 		);
+		// variations stay "publish" while their product is a draft, private or pending: they are not for the public file either
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one read of post parents, no user input
+		$hidden = $wpdb->get_col( "SELECT DISTINCT v.post_parent FROM {$wpdb->posts} v INNER JOIN {$wpdb->posts} p ON p.ID = v.post_parent WHERE v.post_type = 'product_variation' AND p.post_status <> 'publish'" );
+		return array_values( array_unique( array_map( 'intval', array_merge( (array) $ids, (array) $hidden ) ) ) );
 	}
 
 	public function get_cron_ids( $ids, $id ) {

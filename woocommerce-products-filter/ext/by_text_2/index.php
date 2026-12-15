@@ -446,22 +446,22 @@ final class WOOF_EXT_BY_TEXT_2 extends WOOF_EXT {
 
 					foreach ( $skus_raw as $sku ) {
 						if ( $sku_logic === '=' ) {
-							$sku_conditions[] = $wpdb->prepare( 'postmeta.meta_value = %s', $sku );
+							$sku_conditions[] = $wpdb->prepare( 'lookup.sku = %s', $sku );
 						} else {
-							$sku_conditions[] = $wpdb->prepare( 'postmeta.meta_value LIKE %s', '%' . $wpdb->esc_like( $sku ) . '%' );
+							$sku_conditions[] = $wpdb->prepare( 'lookup.sku LIKE %s', '%' . $wpdb->esc_like( $sku ) . '%' );
 						}
 					}
 
 					if ( ! empty( $sku_conditions ) ) {
 						$where_clause = implode( ' OR ', $sku_conditions );
 
+						// SKU of products and variations is read from the WooCommerce lookup table (one row per product), not from wp_postmeta
                         // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $where_clause consists of fragments already prepared via $wpdb->prepare() in the loop above.
 						$sql = "
                             SELECT posts.ID
-                            FROM {$wpdb->posts} AS posts
-                            LEFT JOIN {$wpdb->postmeta} AS postmeta ON posts.ID = postmeta.post_id
+                            FROM {$wpdb->wc_product_meta_lookup} AS lookup
+                            INNER JOIN {$wpdb->posts} AS posts ON posts.ID = lookup.product_id
                             WHERE posts.post_type IN ('product_variation', 'product')
-                            AND postmeta.meta_key = '_sku'
                             AND ($where_clause)
                         ";
 
@@ -492,7 +492,9 @@ final class WOOF_EXT_BY_TEXT_2 extends WOOF_EXT {
 			// =======================
 			if ( ! empty( $text_where ) ) {
 				$final  = apply_filters( 'woof_text_search_query', $text_where . $var_desc_where . $sku_where, $woof_text_raw );
-				$where .= " AND ( $final ) ";
+				global $wpdb;
+				// the text of a password protected product is not searchable
+				$where .= " AND ( $final ) AND {$wpdb->posts}.post_password = ''";
 			}
 		}
 
@@ -516,6 +518,7 @@ final class WOOF_EXT_BY_TEXT_2 extends WOOF_EXT {
 			// 'fields' => 'ids',
 			'post_type'      => 'product',
 			'post_status'    => array( 'publish' ),
+			'has_password'   => false, // the text of a password protected product is not searchable
 			'orderby'        => 'title',
 			'order'          => 'ASC',
 			'posts_per_page' => $limit,

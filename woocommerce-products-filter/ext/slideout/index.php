@@ -10,9 +10,18 @@ final class WOOF_SLIDEOUT extends WOOF_EXT {
 	public $html_type_dynamic_recount_behavior = 'none';
 	public $options                            = array();
 
+	// sizes of the last [woof_slideout] on the page, printed as CSS in the footer
+	private $slideout_styles = array();
+
 	public function __construct() {
 		parent::__construct();
 		$this->init();
+	}
+
+	// a CSS size as the shortcode builds it: a number with a unit, or auto
+	private function css_size( $value ) {
+		$value = trim( (string) $value );
+		return preg_match( '/^(auto|\d+(\.\d+)?(px|%|em|rem|vh|vw)?)$/', $value ) ? $value : 'auto';
 	}
 
 	public function get_ext_path() {
@@ -65,19 +74,19 @@ final class WOOF_SLIDEOUT extends WOOF_EXT {
 			echo do_shortcode( wp_kses_post( wp_unslash( $shortcode ) ) );
 		}
 		$css_data = '';
-		if ( WOOF_REQUEST::get( 'woof_slideout_styles' ) ) {
+		if ( $this->slideout_styles ) {
 
-			if ( isset( WOOF_REQUEST::get( 'woof_slideout_styles' )['image_w'] ) and isset( WOOF_REQUEST::get( 'woof_slideout_styles' )['image_h'] ) ) {
-				$style    = 'background-size: ' . intval( WOOF_REQUEST::get( 'woof_slideout_styles' )['image_w'] ) . 'px ' . intval( WOOF_REQUEST::get( 'woof_slideout_styles' )['image_h'] ) . 'px !important;';
+			if ( isset( $this->slideout_styles['image_w'] ) and isset( $this->slideout_styles['image_h'] ) ) {
+				$style    = 'background-size: ' . intval( $this->slideout_styles['image_w'] ) . 'px ' . intval( $this->slideout_styles['image_h'] ) . 'px !important;';
 				$css_data = '.woof-slide-out-div .woof-handle{
 					' . $style . '
 				}';
 			}
 
-			if ( isset( WOOF_REQUEST::get( 'woof_slideout_styles' )['key'] ) and isset( WOOF_REQUEST::get( 'woof_slideout_styles' )['height'] ) and isset( WOOF_REQUEST::get( 'woof_slideout_styles' )['width'] ) ) {
-				$height     = esc_attr( WOOF_REQUEST::get( 'woof_slideout_styles' )['height'] );
-				$key        = sanitize_key( WOOF_REQUEST::get( 'woof_slideout_styles' )['key'] );
-				$width      = esc_attr( WOOF_REQUEST::get( 'woof_slideout_styles' )['width'] );
+			if ( isset( $this->slideout_styles['key'] ) and isset( $this->slideout_styles['height'] ) and isset( $this->slideout_styles['width'] ) ) {
+				$height     = $this->css_size( $this->slideout_styles['height'] );
+				$key        = sanitize_key( $this->slideout_styles['key'] );
+				$width      = $this->css_size( $this->slideout_styles['width'] );
 				$style_cont = '';
 				if ( $height != 'auto' ) {
 					$style_cont .= 'height:' . $height . ';';
@@ -202,15 +211,12 @@ final class WOOF_SLIDEOUT extends WOOF_EXT {
 
 		$atts['key'] = uniqid( 'woof_' );
 
-		WOOF_REQUEST::set(
-			'woof_slideout_styles',
-			array(
-				'key'     => $atts['key'],
-				'image_w' => $atts['image_w'],
-				'image_h' => $atts['image_h'],
-				'height'  => $atts['height'],
-				'width'   => $atts['width'],
-			)
+		$this->slideout_styles = array(
+			'key'     => $atts['key'],
+			'image_w' => $atts['image_w'],
+			'image_h' => $atts['image_h'],
+			'height'  => $atts['height'],
+			'width'   => $atts['width'],
 		);
 
 		if ( $show ) {

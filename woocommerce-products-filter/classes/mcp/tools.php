@@ -130,6 +130,7 @@ final class HUSKY_MCP_TOOLS {
 				'Show results as product cards: image, name, price (with the old price when on sale), stock status, one line on why it fits the request, and a "View on site" link with the url given. Use only the urls the tools return.',
 				'When nothing matches, say so plainly and offer the closest options from "nearest" (another value that has products, or the result without one filter). Do not pretend a near match is an exact one.',
 				'Answer in the shopper\'s language. If the shop has that language (see languages in the schema), pass it as lang so names and links come in it; pass currency when the shopper wants prices in another currency the shop supports.',
+				'Never tell the shopper how many units of a product are left, even when asked directly: say only whether it is in stock.',
 				'Prices, stock and availability can change; the shop page is final.',
 			)
 		);
@@ -439,7 +440,7 @@ final class HUSKY_MCP_TOOLS {
 		// REST route a logged-in administrator would otherwise get private
 		// products in the shop query
 		$user_before = get_current_user_id();
-		wp_set_current_user( 0 );
+		wp_set_current_user( 0 ); // phpcs:ignore Generic.PHP.ForbiddenFunctions.Discouraged -- a public tool returns only what a guest sees; the user is restored below.
 
 		try {
 			switch ( $name ) {
@@ -458,7 +459,7 @@ final class HUSKY_MCP_TOOLS {
 		} catch ( Throwable $e ) {
 			$result = new WP_Error( 'woof_mcp_failed', 'The shop could not answer this request: ' . $e->getMessage() );
 		} finally {
-			wp_set_current_user( $user_before );
+			wp_set_current_user( $user_before ); // phpcs:ignore Generic.PHP.ForbiddenFunctions.Discouraged -- restores the user of the request.
 		}
 
 		if ( '' !== $cache_key && is_array( $result ) ) {

@@ -183,7 +183,7 @@ final class HUSKY_AGENT_FRONT {
 		$_REQUEST = $request;
 
 		// the shop as a shopper sees it
-		wp_set_current_user( 0 );
+		wp_set_current_user( 0 ); // phpcs:ignore Generic.PHP.ForbiddenFunctions.Discouraged -- the shop is read as a guest sees it; the user is restored below.
 		HUSKY::$mcp_front_query = true;
 
 		try {
@@ -193,7 +193,7 @@ final class HUSKY_AGENT_FRONT {
 			$_GET                   = $saved['get'];
 			$_REQUEST               = $saved['request'];
 			$_SERVER['REQUEST_URI'] = $saved['uri'];
-			wp_set_current_user( $saved['user'] );
+			wp_set_current_user( $saved['user'] ); // phpcs:ignore Generic.PHP.ForbiddenFunctions.Discouraged -- restores the user of the request.
 			if ( $restore_lang ) {
 				call_user_func( $restore_lang );
 			}

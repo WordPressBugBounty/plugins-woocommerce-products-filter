@@ -531,10 +531,19 @@ function woof_step_filter_image(){
                 }
             });
         }
+        //the selector is looked up, never built: jQuery(string) turns a string with a tag into HTML
+        var target=jQuery();
+        if(typeof selector==='string' && selector.indexOf('<')===-1){
+            try{
+                target=jQuery(document).find(selector);
+            }catch(e){
+                target=jQuery();
+            }
+        }
         if("append"==behavior){
-            jQuery(selector).append(image);
+            target.append(image);
         }else{
-            jQuery(selector).prepend(image);
+            target.prepend(image);
         }
         
     }

@@ -69,8 +69,15 @@ jQuery(
 									keys     = JSON.parse( keys );
 									var html = $( '#woof_meta_li_tpl' ).html();
 									for (var i = 0; i < keys.length; i++) {
-										var li = html.replace( /__META_KEY__/gi, keys[i] );
-										li     = li.replace( /__TITLE__/gi, keys[i] );
+										var meta_key = String( keys[i] ).replace( /[&<>"']/g, function (c) {
+											return '&#' + c.charCodeAt( 0 ) + ';';
+										} );
+										var li = html.replace( /__META_KEY__/gi, function () {
+											return meta_key;
+										} );
+										li     = li.replace( /__TITLE__/gi, function () {
+											return meta_key;
+										} );
 										$( '#woof_meta_list' ).prepend( li );
 									}
 								} else {

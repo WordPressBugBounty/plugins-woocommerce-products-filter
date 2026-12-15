@@ -78,14 +78,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php $cron_key = $woof_settings[ $key ]['use_external_cron']; ?>
 	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][show_title_label]" value="<?php echo intval( $woof_settings[ $key ]['show_title_label'] ); ?>" /> 
 	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][label]" value="<?php echo esc_html( $woof_settings[ $key ]['label'] ); ?>" />
-	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][notes_for_customer]" value="<?php echo wp_kses_post( wp_unslash( $woof_settings[ $key ]['notes_for_customer'] ) ); ?>" />
+	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][notes_for_customer]" value="<?php echo esc_attr( wp_unslash( $woof_settings[ $key ]['notes_for_customer'] ) ); ?>" />
 	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][show_btn_subscr]" value="<?php echo intval( $woof_settings[ $key ]['show_btn_subscr'] ); ?>" />
 	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][wp_cron_period]" value="<?php echo esc_html( $woof_settings[ $key ]['wp_cron_period'] ); ?>" />
 	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][use_external_cron]" value="<?php echo esc_html( $woof_settings[ $key ]['use_external_cron'] ); ?>" />
 	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][subscr_count]" value="<?php echo intval( $woof_settings[ $key ]['subscr_count'] ); ?>" />
 	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][header_email]" value="<?php echo esc_html( $woof_settings[ $key ]['header_email'] ); ?>" />
 	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][subject_email]" value="<?php echo esc_html( $woof_settings[ $key ]['subject_email'] ); ?>" />
-	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][text_email]" value="<?php echo wp_kses_post( wp_unslash( $woof_settings[ $key ]['text_email'] ) ); ?>" />
+	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][text_email]" value="<?php echo esc_attr( wp_unslash( $woof_settings[ $key ]['text_email'] ) ); ?>" />
 	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][date_expire]" value="<?php echo esc_html( $woof_settings[ $key ]['date_expire'] ); ?>" />
 	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][count_message]" value="<?php echo intval( $woof_settings[ $key ]['count_message'] ); ?>" />
 	<input type="hidden" name="woof_settings[<?php echo esc_attr( $key ); ?>][priority_limit]" value="<?php echo esc_html( $woof_settings[ $key ]['priority_limit'] ); ?>" />

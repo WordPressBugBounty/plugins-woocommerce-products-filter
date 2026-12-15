@@ -115,6 +115,8 @@ final class WOOF_EXT_QUICK_TEXT extends WOOF_EXT {
 			$atts
 		) );
 		$data = apply_filters( 'woof_qs_shortcode_data', $data ); // possibility to change a template for example for a mobile
+		// the number goes into the LIMIT of the query the browser builds
+		$data['per_page'] = is_numeric( $data['per_page'] ) ? intval( $data['per_page'] ) : 12;
 		WOOF_REQUEST::set( 'woof_qt_extended', $data['template_result'] );
 		$all_data         = array();
 		$all_data['data'] = $data;
@@ -250,6 +252,7 @@ final class WOOF_EXT_QUICK_TEXT extends WOOF_EXT {
 		$args = array(
 			'post_type'              => array( 'product'/* ,'product_variation' */ ),
 			'post_status'            => 'publish',
+			'has_password'           => false, // password protected products are not written to the public file
 			'tax_query'              => $tax_query,
 			'offset'                 => $start,
 			'posts_per_page'         => $step,
@@ -426,7 +429,7 @@ final class WOOF_EXT_QUICK_TEXT extends WOOF_EXT {
 	public function get_meta_data_by_id( $id ) {
 		$meta_data = array();
 		if ( class_exists( 'WOOF_META_FILTER' ) ) {
-			$meta_fields = $this->woof_settings['meta_filter'];
+			$meta_fields = isset( $this->woof_settings['meta_filter'] ) ? $this->woof_settings['meta_filter'] : array();
 			if ( ! empty( $meta_fields ) ) {
 				foreach ( $meta_fields as $key => $meta ) {
 					if ( $meta['meta_key'] == '__META_KEY__' ) {

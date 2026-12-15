@@ -599,6 +599,8 @@ var WoofTurboMode_obj = function (data) {
     this.taxonomy_query = function (key, data, logic) {
         var query = [];
         data = data + '';
+        data = woof_tm_sql_text(data);
+        key = woof_tm_sql_text(key);
         var data_arr = data.split(',');
         if (logic == 'NOT IN') {
             jQuery.each(data_arr, function (i, item) {
@@ -623,6 +625,7 @@ var WoofTurboMode_obj = function (data) {
     };
     this.meta_query = function (key, data, settings) {
         var query = [];
+        data = woof_tm_sql_text(data);
         switch (settings['search_view']) {
             case 'select':
             case 'mselect':
@@ -688,9 +691,9 @@ var WoofTurboMode_obj = function (data) {
                         " (meta_data->('" +
                         settings['meta_key'] +
                         "') BETWEEN " +
-                        data_arr[0] +
+                        woof_tm_sql_num(data_arr[0]) +
                         ' AND ' +
-                        data_arr[1] +
+                        woof_tm_sql_num(data_arr[1]) +
                         ') ';
                 } else {
                     query = '';
@@ -722,7 +725,7 @@ var WoofTurboMode_obj = function (data) {
 
                         query =
                             ' (' +
-                            val +
+                            woof_tm_sql_num(val) +
                             compare +
                             " meta_data->('" +
                             settings['meta_key'] +
@@ -738,6 +741,7 @@ var WoofTurboMode_obj = function (data) {
     };
     this.only_query = function (key, data, settings) {
         var query = '';
+        data = woof_tm_sql_text(data);
         switch (key) {
             case 'woof_author':
                 query = " author='" + data + "' ";
@@ -828,10 +832,8 @@ var WoofTurboMode_obj = function (data) {
                 break;
 
             case 'max_price':
-                var min_price = woof_current_values.min_price;
-                if (min_price == undefined) {
-                    min_price = 0;
-                }
+                var min_price = woof_tm_sql_num(woof_current_values.min_price);
+                data = woof_tm_sql_num(data);
                 query =
                     '( (get_min_price(d.price) BETWEEN ' +
                     min_price +
@@ -2062,7 +2064,10 @@ var WoofTurboMode_obj = function (data) {
         if (!woof_turbo_mode_file.length) {
             /*If the file did not have time to load*/
             this.uploadFile();
-            setTimeout("this.woof_submit_link('" + link + "')", 2000);
+            //the string form was evaluated in the global scope: the same call, without building code from the link
+            setTimeout(function () {
+                window.woof_submit_link(link);
+            }, 2000);
             return;
         }
         woof_submit_link_locked = true;
@@ -2398,4 +2403,16 @@ function woof_turbo_mode_sleep(sleepDuration) {
     while (new Date().getTime() < now + sleepDuration) {
         /* do nothing */
     }
+}
+
+/* Values of the request inside the in-browser SQL: text has no backtick or backslash and its quotes are escaped, numbers are numbers */
+function woof_tm_sql_text(value) {
+    if (typeof value !== 'string' && typeof value !== 'number') {
+        return value;
+    }
+    return String(value).replace(/[`\\]/g, '').replace(/'/g, "\\'");
+}
+function woof_tm_sql_num(value) {
+    value = parseFloat(value);
+    return isNaN(value) ? 0 : value;
 }

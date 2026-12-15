@@ -114,7 +114,7 @@ final class WOOF_EXT_PRODS_MESSENGER extends WOOF_EXT {
 		$sanit_get = $this->sanitaz_array_r( $_GET );
 		$subscr    = get_user_meta( $sanit_get['id_user'], $this->user_meta_key, true );
 		$text      = '';
-		if ( $subscr[ $sanit_get['key'] ]['secret_key'] == $sanit_get['woof_skey'] ) {
+		if ( is_array( $subscr ) && isset( $subscr[ $sanit_get['key'] ]['secret_key'] ) && is_string( $sanit_get['woof_skey'] ) && hash_equals( (string) $subscr[ $sanit_get['key'] ]['secret_key'], $sanit_get['woof_skey'] ) ) {
 			unset( $subscr[ $sanit_get['key'] ] );
 			update_user_meta( $sanit_get['id_user'], $this->user_meta_key, wp_slash( $subscr ) );
 		}
@@ -290,7 +290,8 @@ final class WOOF_EXT_PRODS_MESSENGER extends WOOF_EXT {
 		$parsed_home = wp_parse_url( home_url() );
 
 		// Allow only relative links or links to the current domain
-		if ( isset( $parsed_link['host'] ) && $parsed_link['host'] !== $parsed_home['host'] ) {
+		// "https:other.site/x" has a scheme and no host for the parser, mail programs open it as another site
+		if ( ! is_array( $parsed_link ) || ( isset( $parsed_link['host'] ) && $parsed_link['host'] !== $parsed_home['host'] ) || ( ! isset( $parsed_link['host'] ) && isset( $parsed_link['scheme'] ) ) ) {
 			wp_die( 'Invalid link domain', 403 );
 		}
 
@@ -442,8 +443,12 @@ final class WOOF_EXT_PRODS_MESSENGER extends WOOF_EXT {
 		if ( isset( $args['woof_author'] ) ) {
 			$ids   = explode( ',', $args['woof_author'] );
 			$auths = '';
-			foreach ( $ids as $auth ) {
-				$auths .= ' ' . get_userdata( (int) $auth )->display_name;
+			foreach ( array_slice( $ids, 0, 20 ) as $auth ) {
+				// names of product authors only, not of any account
+				$user = get_userdata( (int) $auth );
+				if ( $user && count_user_posts( $user->ID, 'product', true ) > 0 ) {
+					$auths .= ' ' . esc_html( $user->display_name );
+				}
 			}
 			$html .= "<span class='woof_author_name'>" . $auths . '</span><br />';
 		}

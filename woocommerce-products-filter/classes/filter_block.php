@@ -88,6 +88,8 @@ final class HUSKY_FILTER_BLOCK {
 
 		$wrapper = function_exists( 'get_block_wrapper_attributes' ) ? get_block_wrapper_attributes() : 'class="wp-block-husky-filter"';
 
-		return '<div ' . $wrapper . '>' . $html . '</div>';
+		// WordPress runs do_shortcode() over the block output once more: nothing a visitor
+		// sent in the address may be read there as a shortcode
+		return '<div ' . $wrapper . '>' . WOOF_HELPER::neutralize_shortcodes( $html ) . '</div>';
 	}
 }

@@ -149,7 +149,7 @@ final class WOOF_EXT_STAT extends WOOF_EXT {
 
 	// ajax
 	public function woof_stat_check_connection() {
-		if ( ! isset( $_REQUEST['stat_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['stat_nonce'] ) ), 'woof_stat_nonce' ) ) {
+		if ( ! current_user_can( 'manage_woocommerce' ) || ! isset( $_REQUEST['stat_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['stat_nonce'] ) ), 'woof_stat_nonce' ) ) {
 			die( '0' );
 		}
 		$pdo_options                 = array();
@@ -169,7 +169,7 @@ final class WOOF_EXT_STAT extends WOOF_EXT {
 	}
 
 	public function woof_stat_update_db() {
-		if ( ! isset( $_REQUEST['stat_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['stat_nonce'] ) ), 'woof_stat_nonce' ) ) {
+		if ( ! current_user_can( 'manage_woocommerce' ) || ! isset( $_REQUEST['stat_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['stat_nonce'] ) ), 'woof_stat_nonce' ) ) {
 			die( '0' );
 		}
 
@@ -424,7 +424,7 @@ final class WOOF_EXT_STAT extends WOOF_EXT {
 			die( '0' );
 		}
 		if ( current_user_can( 'create_users' ) ) {
-			$table         = sanitize_text_field( WOOF_REQUEST::get( 'table' ) );
+			$table         = preg_replace( '/[^A-Za-z0-9_]/', '', (string) WOOF_REQUEST::get( 'table' ) );
 			$calendar_from = intval( WOOF_REQUEST::get( 'calendar_from' ) );
 			$calendar_from = mktime( 0, 0, 0, gmdate( 'n', $calendar_from ), gmdate( 'd', $calendar_from ), gmdate( 'y', $calendar_from ) );
 			$calendar_to   = intval( WOOF_REQUEST::get( 'calendar_to' ) );
@@ -476,7 +476,7 @@ final class WOOF_EXT_STAT extends WOOF_EXT {
 							$sql_tale .= ' OR ';
 						}
 
-						$sql_tale .= "taxonomy='" . $tax_slug . "'";
+						$sql_tale .= "taxonomy='" . preg_replace( '/[^A-Za-z0-9_\-]/', '', (string) $tax_slug ) . "'";
 					}
 					$sql_tale .= ')';
 					$sql      .= $sql_tale;

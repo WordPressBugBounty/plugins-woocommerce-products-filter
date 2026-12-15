@@ -116,7 +116,7 @@ final class WOOF_EXP_IMP extends WOOF_EXT {
 			foreach ( $options as $option_name => $option_data ) {
 				$option_name = sanitize_key( $option_name );
 				// Only HUSKY options; the allow-list of custom templates is never imported
-				if ( substr( $option_name, 0, 5 ) !== 'woof_' || 'woof_custom_tpl_allowed' === $option_name ) {
+				if ( substr( $option_name, 0, 5 ) !== 'woof_' || 'woof_custom_tpl_allowed' === $option_name || 'woof_front_builder_demo' === $option_name ) {
 					continue;
 				}
 
@@ -136,7 +136,7 @@ final class WOOF_EXP_IMP extends WOOF_EXT {
 					$option_data = wc_clean( $option_data );
 				}
 
-				update_option( $option_name, $option_data );
+				update_option( $option_name, $option_data ); // nosemgrep: scanner.php.wp.security.options.user-controlled -- capability and nonce are checked, the name passed sanitize_key() and must start with woof_
 			}
 			if ( class_exists( 'HUSKY_SETTINGS_HISTORY' ) ) {
 				HUSKY_SETTINGS_HISTORY::bump( 'human', 'settings imported', $husky_snapshot );

@@ -16,7 +16,9 @@ export default class Builder {
         this.container = this.look_for_container();
         this.popup = new Popup({
             id: 'p' + button.id,
-            title: this.name,
+            title: String(this.name).replace(/[&<>"']/g, function (c) {
+                return '&#' + c.charCodeAt(0) + ';';
+            }),
             title_logo: this.husky.src,
             title_top_info: typeof woof_front_builder_is_demo !== 'undefined' ? woof_lang_front_builder_title_top_info_demo : woof_lang_front_builder_title_top_info,
             hide_backdrop: true,

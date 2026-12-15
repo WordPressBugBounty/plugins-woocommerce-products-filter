@@ -319,7 +319,7 @@ final class WOOF_FRONT_BUILDER extends WOOF_EXT {
 		// lets get $filter_id
 		if ( wp_doing_ajax() ) {
 
-			if ( isset( $_REQUEST['woof_shortcode'] ) ) {
+			if ( isset( $_REQUEST['woof_shortcode'] ) && is_string( $_REQUEST['woof_shortcode'] ) ) {
 
 				$atts = shortcode_parse_atts( stripcslashes( $_REQUEST['woof_shortcode'] ) );// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 

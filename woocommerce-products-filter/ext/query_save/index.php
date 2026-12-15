@@ -105,7 +105,7 @@ final class WOOF_EXT_QUERY_SAVE extends WOOF_EXT {
 
 		// ***
 		$data          = array();
-		$sanit_user_id = sanitize_key( $_POST['user_id'] );
+		$sanit_user_id = $requested_user_id;
 		if ( $sanit_user_id < 1 ) {
 			die(); // if user id - wrong!!!
 		}
@@ -183,7 +183,7 @@ final class WOOF_EXT_QUERY_SAVE extends WOOF_EXT {
 			wp_die( 'You do not have permission to remove queries for other users' );
 		}
 
-		$user_id = sanitize_key( $_POST['user_id'] );
+		$user_id = $requested_user_id;
 		$key     = sanitize_key( $_POST['key'] );
 		$subscr  = get_user_meta( $user_id, $this->user_meta_key, true );
 		unset( $subscr[ $key ] );
@@ -206,8 +206,12 @@ final class WOOF_EXT_QUERY_SAVE extends WOOF_EXT {
 		if ( isset( $args['woof_author'] ) ) {
 			$ids   = explode( ',', $args['woof_author'] );
 			$auths = '';
-			foreach ( $ids as $auth ) {
-				$auths .= ' ' . get_userdata( (int) $auth )->display_name;
+			foreach ( array_slice( $ids, 0, 20 ) as $auth ) {
+				// names of product authors only, not of any account
+				$user = get_userdata( (int) $auth );
+				if ( $user && count_user_posts( $user->ID, 'product', true ) > 0 ) {
+					$auths .= ' ' . esc_html( $user->display_name );
+				}
 			}
 			$html .= "<span class='woof_author_name'>" . $auths . '</span><br />';
 		}

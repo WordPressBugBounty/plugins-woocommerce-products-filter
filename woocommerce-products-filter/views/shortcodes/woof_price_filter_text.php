@@ -9,11 +9,11 @@ $min_price_txt = esc_html__( 'min price', 'woocommerce-products-filter' );
 $max_price_txt = esc_html__( 'max price', 'woocommerce-products-filter' );
 
 if ( isset( $request_data['min_price'] ) ) {
-	$min_price = $request_data['min_price'];
+	$min_price = WOOF_HELPER::sanitize_price( $request_data['min_price'] );
 }
 
 if ( isset( $request_data['max_price'] ) ) {
-	$max_price = $request_data['max_price'];
+	$max_price = WOOF_HELPER::sanitize_price( $request_data['max_price'] );
 }
 
 // +++

@@ -12,7 +12,7 @@ jQuery(function () {
            sid=sid_tmp; 
         }
         var css_class = 'woof_sid_' + sid;
-        jQuery(this).next('div').html(css_class);
+        jQuery(this).next('div').text(css_class);
         
         //+++
         jQuery("." + css_class + " .woof_container_overlay_item").show();

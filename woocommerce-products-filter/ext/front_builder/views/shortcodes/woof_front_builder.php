@@ -62,7 +62,7 @@ $container_id = 'woof-front-builder-' . $shortcode_id;
 
 	<div id="<?php echo esc_attr( $container_id ); ?>" 
 		class="woof-front-builder-container woof_section_scrolled woof_use_beauty_scroll" 
-		style="<?php echo wp_kses( $style, 'default' ); ?>" 
+		style="<?php echo esc_attr( $style ); ?>" 
 		data-name="<?php echo esc_html( $name ); ?>" 
 		data-viewtypes='<?php echo json_encode( woof()->html_types ); ?>'>
 		<?php

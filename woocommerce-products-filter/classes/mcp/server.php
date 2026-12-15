@@ -78,10 +78,10 @@ final class HUSKY_MCP_SERVER {
 			}
 		}
 		if ( isset( $_SERVER['CONTENT_TYPE'] ) ) {
-			$headers['content-type'] = (string) $_SERVER['CONTENT_TYPE']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$headers['content-type'] = sanitize_text_field( wp_unslash( $_SERVER['CONTENT_TYPE'] ) );
 		}
 
-		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) : 'GET'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET';
 		$body   = (string) file_get_contents( 'php://input' );
 
 		$server = new self();
@@ -114,7 +114,7 @@ final class HUSKY_MCP_SERVER {
 		$this->method  = strtoupper( $method );
 
 		// Whatever the visitor's browser holds, the agent sees what a guest sees
-		wp_set_current_user( 0 );
+		wp_set_current_user( 0 ); // phpcs:ignore Generic.PHP.ForbiddenFunctions.Discouraged -- the public MCP server never answers with the rights of a logged-in visitor.
 
 		$origin = $this->header( 'origin' );
 
@@ -506,7 +506,7 @@ final class HUSKY_MCP_SERVER {
 	}
 
 	public static function client_ip() {
-		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 		// Behind a proxy the owner decides which header holds the real address
 		$ip = (string) apply_filters( 'woof_mcp_client_ip', $ip );
 		return filter_var( $ip, FILTER_VALIDATE_IP ) ? $ip : '0.0.0.0';

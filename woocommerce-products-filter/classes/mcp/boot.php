@@ -339,7 +339,7 @@ final class HUSKY_MCP {
 		$args = array(
 			'methods'             => array( 'GET', 'POST', 'DELETE', 'OPTIONS' ),
 			'callback'            => array( __CLASS__, 'rest_callback' ),
-			'permission_callback' => '__return_true',
+			'permission_callback' => array( __CLASS__, 'rest_permission' ),
 		);
 
 		register_rest_route( self::REST_NS, self::REST_ROUTE, $args );
@@ -347,6 +347,15 @@ final class HUSKY_MCP {
 		$args['methods']  = array( 'GET', 'OPTIONS' );
 		$args['callback'] = array( __CLASS__, 'rest_card_callback' );
 		register_rest_route( self::REST_NS, self::REST_ROUTE . '/' . self::CARD_PATH, $args );
+	}
+
+	/**
+	 * The shop MCP server is public and read-only (it answers as a guest, with
+	 * its own rate limit and Origin check): the route is open to everybody while
+	 * the owner keeps the server switched on, and to nobody otherwise.
+	 */
+	public static function rest_permission() {
+		return self::enabled();
 	}
 
 	public static function rest_callback( $request ) {

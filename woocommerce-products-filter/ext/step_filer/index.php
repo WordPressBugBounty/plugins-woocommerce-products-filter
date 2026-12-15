@@ -116,11 +116,16 @@ final class WOOF_EXT_STEP_FILTER extends WOOF_EXT {
 
 		$data['selector'] = '.woof_step';
 		if ( isset( $args['selector'] ) ) {
-			$data['selector'] = $args['selector'];
+			// a CSS selector only: jQuery builds a string with a tag as HTML, and entities come back as tags in the browser
+			$selector = trim( wp_specialchars_decode( (string) $args['selector'], ENT_QUOTES ) );
+			if ( '' !== $selector && ! preg_match( '/[<&\x00-\x1F]/', $selector ) ) {
+				$data['selector'] = $selector;
+			}
 		}
 		$data['img_behavior'] = 'append';
 		if ( isset( $args['img_behavior'] ) ) {
-			$data['img_behavior'] = $args['img_behavior'];
+			// anything but "append" always meant "prepend"
+			$data['img_behavior'] = 'append' === $args['img_behavior'] ? 'append' : 'prepend';
 		}
 
 		$data['images'] = array();
@@ -129,10 +134,11 @@ final class WOOF_EXT_STEP_FILTER extends WOOF_EXT {
 			$image_arr = explode( ',', $args['images'] );
 			foreach ( $image_arr as $image_item ) {
 				$image_item = explode( ':', $image_item, 2 );
-				if ( count( $image_item ) == 2 ) {
+				// the key is a filter key (taxonomy, by_price, ...), it becomes a CSS class
+				if ( count( $image_item ) == 2 && preg_match( '/^[A-Za-z0-9_-]+$/', trim( $image_item[0] ) ) ) {
 					$url = wp_get_attachment_image_url( intval( $image_item[1] ), $size );
 					if ( $url ) {
-						$data['images'][ trim( $image_item[0] ) ] = '<img src="' . $url . '" class="woof_step_filter_image woof_step_filter_image_' . trim( $image_item[0] ) . '" >';
+						$data['images'][ trim( $image_item[0] ) ] = '<img src="' . esc_url( $url ) . '" class="woof_step_filter_image woof_step_filter_image_' . esc_attr( trim( $image_item[0] ) ) . '" >';
 					}
 				}
 			}

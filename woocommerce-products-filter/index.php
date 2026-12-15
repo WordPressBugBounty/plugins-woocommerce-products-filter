@@ -7,7 +7,7 @@
 	Tested up to: 7.2
 	Author: realmag777
 	Author URI: https://pluginus.net/
-	Version: 1.5.1
+	Version: 1.5.2
 	Requires PHP: 7.4
 	Tags: filter,search,woocommerce,woocommerce filter,woocommerce product filter,woocommerce products filter,products filter,product filter,filter of products,filter for products,filter for woocommerce
 	Text Domain: woocommerce-products-filter
@@ -126,7 +126,7 @@ define( 'WOOF_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WOOF_LINK', plugin_dir_url( __FILE__ ) );
 define( 'WOOF_PLUGIN_NAME', plugin_basename( __FILE__ ) );
 define( 'WOOF_EXT_PATH', WOOF_PATH . 'ext/' );
-define( 'WOOF_VERSION', '1.5.1' );
+define( 'WOOF_VERSION', '1.5.2' );
 // define('WOOF_VERSION', uniqid('woof-')); //for dev only to avoid js/css cache
 define( 'WOOF_MIN_WOOCOMMERCE_VERSION', '6.0' );
 // classes
@@ -156,7 +156,7 @@ HUSKY_SETTINGS_HISTORY::init();
 require WOOF_PATH . 'classes/agent/boot.php';
 HUSKY_AGENT::init();
 
-// 01-12-2026
+// 14-12-2026
 if ( ! class_exists( 'HUSKY' ) ) {
 final class HUSKY {
 
@@ -733,7 +733,8 @@ final class HUSKY {
 		}
 
 		if ( isset( $this->settings['custom_css_code'] ) ) {
-			$css_data .= PHP_EOL . stripcslashes( $this->settings['custom_css_code'] );
+			// styles only: a tag bracket is written as a CSS escape, so the code cannot close the style element
+			$css_data .= PHP_EOL . str_replace( '<', '\3c ', stripcslashes( (string) $this->settings['custom_css_code'] ) );
 		}
 
 		if ( ! empty( WOOF_EXT::$includes['css_code_custom'] ) ) {
@@ -1372,7 +1373,7 @@ final class HUSKY {
 			<?php
 			$tmp = explode( '-', $request_data['really_curr_tax'] );
 			?>
-			woof_really_curr_tax = {term_id:<?php echo intval( $tmp[0] ); ?>, taxonomy: "<?php WOOF_HELPER::escape( $tmp[1], true ); ?>"};
+			woof_really_curr_tax = {term_id:<?php echo intval( $tmp[0] ); ?>, taxonomy: "<?php echo esc_js( (string) WOOF_HELPER::escape( isset( $tmp[1] ) ? $tmp[1] : '' ) ); ?>"};
 		<?php endif; ?>
 
 		/*for extensions*/
@@ -1990,7 +1991,7 @@ final class HUSKY {
 
 		// check for rating
 		if ( $this->is_isset_in_request_data( 'min_rating' ) ) {
-			$min = $request['min_rating'];
+			$min = floatval( $request['min_rating'] );
 			if ( $min == 4 ) {
 				$max = 10;
 			} else {
@@ -2602,7 +2603,16 @@ final class HUSKY {
 
 		//Display Product for WooCommerce compatibility
 		if (WOOF_REQUEST::isset('perpage')) {
-			$args['posts_per_page'] = intval(WOOF_REQUEST::get('perpage'));
+			//a visitor asks for a page size, never for the whole catalog
+			$perpage_request = intval(WOOF_REQUEST::get('perpage'));
+			if ($perpage_request > 0) {
+				$args['posts_per_page'] = min($perpage_request, $this->get_max_per_page());
+				}
+		}
+
+		//the shortcode string of an AJAX request comes from the visitor too
+		if (wp_doing_ajax() AND isset($args['posts_per_page']) AND (intval($args['posts_per_page']) < 0 OR intval($args['posts_per_page']) > $this->get_max_per_page())) {
+			$args['posts_per_page'] = $this->get_max_per_page();
 		}
 
 		//if smth wrong, set default per page option
@@ -2842,7 +2852,7 @@ final class HUSKY {
 						} else {
 							if (!empty($tpl_index)) {
 								//template extension drawing
-								if (isset(WOOF_EXT::$includes['applications'][$tpl_index])) {
+								if (isset(WOOF_EXT::$includes['applications'][$tpl_index]) AND method_exists(WOOF_EXT::$includes['applications'][$tpl_index], 'draw')) {
 									WOOF_EXT::$includes['applications'][$tpl_index]->draw($products);
 								}
 							} else {
@@ -2987,12 +2997,14 @@ final class HUSKY {
 		if (WOOF_REQUEST::isset('woof_shortcode')) {//if search form on the page exists
 			$text = "";
 			$shortcode_str = "";
-			$woof_shortcode_str = wp_kses_post(wp_unslash(WOOF_REQUEST::get('woof_shortcode')));
+			//only the attributes [woof] knows, with cleaned values, never the string as it came
+			$woof_shortcode_str = $this->sanitize_woof_shortcode_txt(WOOF_REQUEST::get('woof_shortcode'));
 
 			if (empty(WOOF_REQUEST::get('woof_additional_taxonomies_string'))) {
 				$text = "[" . stripslashes($woof_shortcode_str) . "]";
 				} else {
-				$taxonomies_str = sanitize_text_field(WOOF_REQUEST::get('woof_additional_taxonomies_string'));
+				//one attribute value: no spaces, quotes or brackets that could start another attribute
+				$taxonomies_str = preg_replace('/[\s\[\]<>"\'=\\\\]+/', '', sanitize_text_field((string) WOOF_REQUEST::get('woof_additional_taxonomies_string')));
 				$text = "[" . stripslashes($woof_shortcode_str . " taxonomies={$taxonomies_str}]");
 				}
 			$shortcode_str = $this->check_shortcode("woof", $text);
@@ -3005,7 +3017,7 @@ final class HUSKY {
 			}
 
 
-		wp_die(json_encode(compact('products', 'form', 'additional_fields')));
+		$this->send_ajax_json_text(compact('products', 'form', 'additional_fields'));
 		}
 
 		//the visitor's page address without a page number, empty when the link does not belong to this site
@@ -3240,16 +3252,7 @@ final class HUSKY {
 			}
 
 		//lets assemble shortcode txt for ajax mode for data-shortcode in woof.php
-		WOOF_REQUEST::set('woof_shortcode_txt', 'woof ');
-		if (!empty($atts)) {
-			foreach ($atts as $key => $value) {
-				if (($key == 'tax_only' OR $key == 'by_only' OR $key == 'tax_exclude') AND empty($value)) {
-					continue;
-					}
-
-				WOOF_REQUEST::set('woof_shortcode_txt', WOOF_REQUEST::get('woof_shortcode_txt') . $key . "='" . (is_array($value) ? explode(',', $value) : $value) . "' ");
-				}
-			}
+		WOOF_REQUEST::set('woof_shortcode_txt', $this->build_woof_shortcode_txt($atts));
 
 		//+++
 
@@ -3286,6 +3289,10 @@ final class HUSKY {
 			$by_only = explode(',', $atts['by_only']);
 			if (is_array($by_only)) {
 				foreach ($by_only as $by_only_key) {
+					$by_only_key = trim((string) $by_only_key);
+					if ($by_only_key === '' OR (isset(woof()->settings[$by_only_key]) AND !is_array(woof()->settings[$by_only_key]))) {
+						continue;
+						}
 					$val = 1;
 
 					//exclusive exception for price
@@ -3367,7 +3374,7 @@ final class HUSKY {
 			die('nonce error');
 			}
 
-		$shortcode = sanitize_text_field(WOOF_REQUEST::get('shortcode'));
+		$shortcode = $this->sanitize_woof_shortcode_txt(sanitize_text_field((string) WOOF_REQUEST::get('shortcode')));
 		WOOF_REQUEST::set('woof_shortcode_txt', $shortcode);
 		$shortcode_str = $this->check_shortcode("woof", "[" . $shortcode . "]");
 		wp_die(do_shortcode($shortcode_str));
@@ -3392,8 +3399,9 @@ final class HUSKY {
 						}
 					} elseif (isset($request_data['really_curr_tax'])) {
 					$tmp = explode('-', $request_data['really_curr_tax'], 2);
-					$res = get_term($tmp[0], $tmp[1]);
-					$this->set_really_current_term($res);
+					$res = isset($tmp[1]) ? get_term(intval($tmp[0]), $tmp[1]) : null;
+					//a wrong term or taxonomy in the address gives WP_Error, not a term
+					$this->set_really_current_term($res instanceof WP_Term ? $res : null);
 					} else {
 					$this->set_really_current_term();
 					}
@@ -3411,7 +3419,10 @@ final class HUSKY {
 			if (isset($request['really_curr_tax'])) {
 				$tmp = explode('-', $request['really_curr_tax']);
 				if (isset($tmp[1])) {
-					$res = get_term($tmp[0], $tmp[1]);
+					$res = get_term(intval($tmp[0]), $tmp[1]);
+					if (!($res instanceof WP_Term)) {
+						$res = NULL;
+						}
 					}
 				}
 			}
@@ -3574,7 +3585,7 @@ final class HUSKY {
 		$directories = array();
 		$directories['default'] = glob(WOOF_EXT_PATH . '*', GLOB_ONLYDIR);
 		$directories['custom'] = array();
-		if (isset($this->settings['custom_extensions_path']) AND !empty($this->settings['custom_extensions_path'])) {
+		if (isset($this->settings['custom_extensions_path']) AND !empty($this->settings['custom_extensions_path']) AND strpos((string) $this->settings['custom_extensions_path'], '..') === false) {
 			if ($this->get_custom_ext_path()) {
 				$directories['custom'] = glob($this->get_custom_ext_path() . '*', GLOB_ONLYDIR);
 				}
@@ -4051,6 +4062,68 @@ final class HUSKY {
 
 		//+++
 
+		/**
+		 * JSON reply of a front AJAX action for js/front.js, which parses the text itself.
+		 * admin-ajax.php answers as text/html, so a reply opened as a page would be
+		 * parsed as HTML: it goes out as plain text and carries no tag or quote characters.
+		 */
+		private function send_ajax_json_text($data) {
+		if (!headers_sent()) {
+			header('Content-Type: text/plain; charset=' . get_option('blog_charset'));
+			header('X-Content-Type-Options: nosniff');
+			}
+		echo wp_json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON text, served as text/plain
+		wp_die();
+		}
+
+		//attributes of [woof] the plugin and its extensions read; a shortcode string that travels through the page and back may carry only these
+		public function get_woof_shortcode_atts_keys() {
+		return (array) apply_filters('woof_shortcode_allowed_atts', array(
+			'taxonomies', 'excluded_terms', 'mobile_mode', 'filter_blur', 'tax_only', 'tax_exclude', 'by_only', 'skin', 'sid',
+			'autohide', 'redirect', 'start_filtering_btn', 'start_filtering_btn_txt', 'autosubmit', 'hide_terms_count',
+			'ajax_redraw', 'btn_position', 'dynamic_recount', 'by_step', 'swoof_slug', 'items_order', 'viewtypes',
+			'id', 'filter_id', 'name', 'price_filter', 'conditionals', 'sections', 'sections_type'
+		));
+		}
+
+		//a value of a [woof] attribute for the data-shortcode string: one line, nothing that can close the attribute or open a tag or a shortcode
+		public function sanitize_woof_shortcode_value($value) {
+		if (is_array($value)) {
+			$value = implode(',', array_filter($value, 'is_scalar'));
+			}
+		$value = wp_specialchars_decode((string) $value, ENT_QUOTES);
+		$value = str_replace(array('[', ']', '<', '"', "'", '\\'), '', $value);
+		return trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', $value));
+		}
+
+		//rebuilds "woof key='value' ..." from the attributes [woof] knows
+		public function build_woof_shortcode_txt($atts) {
+		$txt = 'woof ';
+		if (!is_array($atts)) {
+			return $txt;
+			}
+		$allowed = $this->get_woof_shortcode_atts_keys();
+		foreach ($atts as $key => $value) {
+			if (!is_string($key) OR !in_array($key, $allowed, true)) {
+				continue;
+				}
+			if (($key == 'tax_only' OR $key == 'by_only' OR $key == 'tax_exclude') AND empty($value)) {
+				continue;
+				}
+			$txt .= $key . "='" . $this->sanitize_woof_shortcode_value($value) . "' ";
+			}
+		return $txt;
+		}
+
+		//the form shortcode string of an AJAX request (data-shortcode of the form sent back by js/front.js)
+		public function sanitize_woof_shortcode_txt($text) {
+		$text = trim(str_replace('\\', '', is_string($text) ? $text : ''));
+		if (!preg_match('/^woof(\s|$)/', $text)) {
+			return 'woof';
+			}
+		return rtrim($this->build_woof_shortcode_txt(shortcode_parse_atts(substr($text, 4))));
+		}
+
 		public function check_shortcode($tag = "", $text = "") {
 		//a backslash is what turns \x5d / \x5b into ] / [ inside shortcode_parse_atts(), legitimate requests never carry one
 		if (strpos((string) $text, '\\') !== false) {
@@ -4090,7 +4163,25 @@ final class HUSKY {
 			} else {
 			$per_page = intval(get_option('wppp_default_ppp', '12'));
 			}
+		//the value may come from the address or a cookie
+		if ($per_page < 0 OR $per_page > $this->get_max_per_page()) {
+			$per_page = $this->get_max_per_page();
+			}
 		return $per_page;
+		}
+
+		/**
+		 * The largest page a request (address, cookie, AJAX shortcode string) may ask for:
+		 * 100 products, or more when the shop itself is set to show more per page.
+		 * A shortcode written on a page by its author is not limited.
+		 */
+		public function get_max_per_page() {
+		$max = 100;
+		if (isset($this->settings['per_page'])) {
+			$max = max($max, intval($this->settings['per_page']));
+			}
+		$max = max($max, intval(get_option('wppp_default_ppp', 0)), intval(get_option('posts_per_page', 0)));
+		return max(1, intval(apply_filters('woof_max_per_page', $max)));
 		}
 
 		public function activate_woo_shortcodes() {
@@ -4117,10 +4208,21 @@ final class HUSKY {
 				//shortcode brackets, quotes and backslashes must never reach the rebuilt shortcode string
 				$val = str_replace(array('[', ']', '\\', '"', "'"), '', (string) $val);
 				if (is_int($key)) {
+					//a value without a name never carries name=value: that is how a request slipped an attribute past the checks below
+					if (strpos($val, '=') !== false) {
+						continue;
+						}
 					$attr_str .= " " . $val;
 					} else {
 					//attribute keys may contain only letters, digits, underscore and dash
 					if (!preg_match('/^[a-zA-Z0-9_-]+$/', (string) $key)) {
+						continue;
+						}
+					if (wp_doing_ajax() AND in_array(strtolower((string) $key), array('limit', 'per_page'), true) AND (intval($val) < 0 OR intval($val) > $this->get_max_per_page())) {
+						$val = $this->get_max_per_page();
+						}
+					//a request never asks for the products hidden from the catalog
+					if (wp_doing_ajax() AND strtolower((string) $key) === 'visibility' AND !in_array(strtolower(trim($val)), array('visible', 'catalog', 'search', 'featured'), true)) {
 						continue;
 						}
 					$attr_str .= sprintf(" %s='%s'", $key, $val);
@@ -4138,10 +4240,10 @@ final class HUSKY {
 		ob_start();
 		?>
 
-			<div id="woof_results_by_ajax" class="woof_results_by_ajax_shortcode" data-shortcode="<?php echo esc_attr($tag . $attr_str) ?>" >
+			<div id="woof_results_by_ajax" class="woof_results_by_ajax_shortcode" data-shortcode="<?php echo esc_attr($tag . $attr_str); // nosemgrep: audit.php.wp.security.xss.shortcode-attr, shortcode-callback -- keys and values are cleaned above, printed through esc_attr() ?>" >
 		<?php
 		//the quotes around the values belong to the shortcode, the values have none of their own
-		echo do_shortcode("[" . htmlspecialchars($shortcode . $attr_str, ENT_NOQUOTES, 'UTF-8', false) . " ]");
+		echo do_shortcode("[" . htmlspecialchars($shortcode . $attr_str, ENT_NOQUOTES, 'UTF-8', false) . " ]"); // nosemgrep: audit.php.wp.security.xss.shortcode-attr, shortcode-callback -- attribute names and values are cleaned above, the output is the WooCommerce products shortcode itself
 		?>
 			</div>
 		<?php

@@ -144,7 +144,7 @@ if ( ! function_exists( 'woof_print_tax' ) ) {
 		$woof_container_styles = '';
 		if ( isset( $woof_settings['tax_type'] ) && isset( $woof_settings['tax_type'][ $tax_slug ] ) && ( in_array( $woof_settings['tax_type'][ $tax_slug ], array( 'radio', 'checkbox', 'image', 'color', 'label' ) ) or substr( $woof_settings['tax_type'][ $tax_slug ], 0, 8 ) === 'woof_sd_' ) ) {
 			if ( isset( woof()->settings['tax_block_height'] ) && isset( woof()->settings['tax_block_height'][ $tax_slug ] ) && intval( woof()->settings['tax_block_height'][ $tax_slug ] ) > 0 ) {
-				$woof_container_styles = 'max-height:' . sanitize_text_field( woof()->settings['tax_block_height'][ $tax_slug ] ) . 'px; overflow-y: auto;';
+				$woof_container_styles = 'max-height:' . intval( woof()->settings['tax_block_height'][ $tax_slug ] ) . 'px; overflow-y: auto;';
 			}
 		}
 		// ***
@@ -548,7 +548,7 @@ if ( wp_is_mobile() && ( isset( $mobile_mode ) && $mobile_mode == 1 ) && isset( 
 				<?php if ( ! empty( $sid ) ) : ?>
 					data-sid="<?php echo esc_attr( $sid ); ?>"
 				<?php endif; ?> 
-				data-shortcode="<?php echo esc_html( WOOF_REQUEST::isset( 'woof_shortcode_txt' ) ? WOOF_REQUEST::get( 'woof_shortcode_txt' ) : 'woof' ); ?>" 
+				data-shortcode="<?php echo esc_attr( WOOF_REQUEST::isset( 'woof_shortcode_txt' ) ? WOOF_REQUEST::get( 'woof_shortcode_txt' ) : 'woof' ); ?>" 
 				data-redirect="<?php echo esc_url( $redirect ); ?>" 
 				data-autosubmit="<?php echo esc_attr( $autosubmit ); ?>" 
 				data-ajax-redraw="<?php echo esc_attr( $ajax_redraw ); ?>"

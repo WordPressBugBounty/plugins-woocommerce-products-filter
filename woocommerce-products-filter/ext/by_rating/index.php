@@ -59,7 +59,7 @@ final class WOOF_EXT_BY_RATING extends WOOF_EXT {
 
 		$request = woof()->get_request_data();
 		if ( isset( $request['min_rating'] ) ) {
-			$min = $request['min_rating'];
+			$min = floatval( $request['min_rating'] );
 			if ( $min == 4 ) {
 				$max = 5;
 			} else {

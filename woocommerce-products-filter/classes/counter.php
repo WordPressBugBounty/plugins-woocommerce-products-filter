@@ -82,6 +82,8 @@ final class WP_QueryWoofCounter {
 			$this->post_count
 		);
 
+		$this->keep_table_small();
+
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- prepared above.
 		if ( $wpdb->query( $sql ) === false ) {
 			// The table can be missing after a plugin reinstall or a database migration: create it and retry once.
@@ -93,6 +95,26 @@ final class WP_QueryWoofCounter {
 					$wpdb->query( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 				}
 			}
+		}
+	}
+
+	/**
+	 * The cache table has no expiry of its own: random parameters in the address add rows
+	 * without end. Now and then the number of rows is looked at, and a table over the limit
+	 * is emptied, the same as the "clear cache" button does; the counts are computed again.
+	 */
+	private function keep_table_small() {
+		static $looked = false;
+		if ( $looked || wp_rand( 1, 100 ) !== 1 ) {
+			return;
+		}
+		$looked = true;
+		global $wpdb;
+		$limit = max( 1000, intval( apply_filters( 'woof_query_cache_max_rows', 200000 ) ) );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- the plugin's own table name, no user input
+		if ( intval( $wpdb->get_var( "SELECT COUNT(*) FROM {$this->table}" ) ) > $limit ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- the plugin's own table name, no user input
+			$wpdb->query( "TRUNCATE TABLE {$this->table}" );
 		}
 	}
 

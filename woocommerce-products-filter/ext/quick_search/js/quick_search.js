@@ -44,8 +44,8 @@ function init_text_filter_form(url, data) {
             type: "custom",
             method: function (value, item) {
                 var template = woof_get_text_template(1);
-                var key_words = woof_cut_words(item.key_words, 100);
-                var title = woof_cut_words(item.title, 100);
+                var key_words = woof_qt_esc(woof_cut_words(item.key_words, 100));
+                var title = woof_qt_esc(woof_cut_words(item.title, 100));
                 if (item.img == null || item.img.length < 1) {
                     item.img = wooftextfilelink.no_image
                 } else {
@@ -95,7 +95,10 @@ function init_text_filter_content() {
             jQuery('#woof_quick_search_form').after(woof_qt_get_notice('no_template'));
         }
 
-        woof_qt_per_page = woof_qt_result_wraper.attr('data-per_page');
+        woof_qt_per_page = parseInt(woof_qt_result_wraper.attr('data-per_page'), 10);
+        if (isNaN(woof_qt_per_page)) {
+            woof_qt_per_page = 12;
+        }
         woof_qt_template_code = woof_qt_result_wraper.attr('data-template');
         woof_qt_show_products = woof_qt_result_wraper.attr('data-show_products');
         woof_qt_current_sort = woof_qt_result_wraper.attr('data-orderby');
@@ -126,7 +129,10 @@ function init_text_filter_content_old(data) {
     jQuery('#woof_quick_search_form').keyup(function () {
         var searchField = jQuery(this).val();
         var result_wraper = jQuery('.woof_quick_search_results');
-        var per_page = result_wraper.attr('data-per_page');
+        var per_page = parseInt(result_wraper.attr('data-per_page'), 10);
+        if (isNaN(per_page)) {
+            per_page = 12;
+        }
         var template_code = result_wraper.attr('data-template');
         var template_structure = result_wraper.attr('data-template_structure');
         if (result_wraper.length < 1) {
@@ -480,7 +486,13 @@ function woof_qt_parse_temlate(str, data) {
             if (key == 'src') {
                 str = str.replace(new RegExp("__SRC__", "gi"), value);
             }
-            str = str.replace(new RegExp("__" + key.toUpperCase() + "__", "g"), value);
+            //names of products and terms are text, the template is markup
+            if (key == 'title' || key == 'key_words' || key == 'sku') {
+                value = woof_qt_esc(value);
+            }
+            str = str.replace(new RegExp("__" + key.toUpperCase() + "__", "g"), function () {
+                return value;
+            });
         });
     }
     return str;
@@ -1319,7 +1331,7 @@ if (woof_qt_form.length) {
         }
         woof_qt_group_text_logic = woof_qt_form.attr('data-text_group_logic');
         if (woof_qt_group_text_logic != 'AND' && woof_qt_group_text_logic != 'OR') {
-            woof_qt_tax_logic = 'AND';
+            woof_qt_group_text_logic = 'AND';
         }
         init_text_filter_content();
         if (parseInt(woof_qt_form.attr('data-preload')) === 1) {
@@ -1329,4 +1341,14 @@ if (woof_qt_form.length) {
         woof_init_default_serch_data();
     }
 
+}
+
+/* Text from the data file for the markup of the results */
+function woof_qt_esc(value) {
+    if (value === null || typeof value === 'undefined') {
+        return '';
+    }
+    return String(value).replace(/[&<>"']/g, function (c) {
+        return '&#' + c.charCodeAt(0) + ';';
+    });
 }

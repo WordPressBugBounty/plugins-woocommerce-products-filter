@@ -252,7 +252,8 @@ if ( ! function_exists( 'woof_get_meta_filter_html' ) ) {
 				foreach ( $filter_title as $title_itm ) {
 					$temp_title = explode( ':', $title_itm );
 					if ( isset( $temp_title[1] ) ) {
-						$filter_custom_title[ $temp_title[0] ] = $temp_title[1];
+						// a plain title: the drop-down script puts it into markup
+						$filter_custom_title[ $temp_title[0] ] = str_replace( array( '"', '<', '>' ), '', wp_specialchars_decode( (string) $temp_title[1], ENT_QUOTES ) );
 					}
 				}
 				$taxonomy_info = '';
@@ -265,7 +266,7 @@ if ( ! function_exists( 'woof_get_meta_filter_html' ) ) {
 						continue;
 					}
 					if ( class_exists( 'WOOF_META_FILTER' ) ) {
-						$meta_fields = $this->settings['meta_filter'];
+						$meta_fields = isset( $this->settings['meta_filter'] ) ? $this->settings['meta_filter'] : array();
 						if ( ! empty( $meta_fields ) ) {
 							if ( in_array( $filter_struct[1], array_keys( $meta_fields ) ) ) {
 								$title = WOOF_HELPER::wpml_translate( null, ( isset( $filter_custom_title[ $filter_struct[1] ] ) ? $filter_custom_title[ $filter_struct[1] ] : $meta_fields[ $filter_struct[1] ]['title'] ) );
